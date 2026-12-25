@@ -1,0 +1,1136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Femme Vital</title>
+<meta name="claude:search" content="Femme Vital is a pastel pink women's health tracker prototype. Choose a health factor, save a reading and see it on a chart over an interactive female body map, beside a daily routine checklist. It shows green, yellow and red alerts and starts with labelled sample readings. Also known as a period, PCOS and thyroid wellness tracker or health dashboard.">
+<style>
+:root{color-scheme:light;
+  --bg:#fcdce7;--card:#fff3f7;--card2:#ffeaf1;--in:#fffafc;--line:#e9aec3;--line2:#f3cbd9;--ink:#4a1f35;--soft:#80526a;
+  --rose:#c43a70;--lav:#7c5bc0;--hi:#ffdbe7;
+  --green:#2f8f62;--green-l:#d5f0e2;--yellow:#d18f12;--yellow-l:#fff0c9;--red:#b81f38;--red-d:#b81f38;--red-l:#ffdde1;
+  --head:"Bahnschrift SemiCondensed","Bahnschrift","Barlow Condensed","Arial Narrow",system-ui,sans-serif;
+  --sans:"Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,Roboto,sans-serif;--r:14px}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;color:var(--ink);font:15px/1.45 var(--sans);overflow-x:clip;background:var(--bg)}
+h1,h2,h3{font-family:var(--head);font-weight:600;line-height:1.15;margin:0}h2{font-size:20px}h3{font-size:18px}p{margin:0}
+button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:2px solid var(--rose);outline-offset:2px}
+.muted{color:var(--soft)}.small{font-size:13px}.hint{font-size:13px;color:var(--soft)}
+.card{background:linear-gradient(180deg,var(--card),var(--card2));border:1px solid var(--line);border-radius:var(--r);box-shadow:0 0 24px rgba(196,58,112,.1)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.btn{min-height:40px;padding:7px 16px;border-radius:10px;border:1px solid var(--line);background:var(--in);font-weight:600;font-size:14px}
+.btn:hover{border-color:var(--rose);background:var(--hi)}
+.btn.main{background:var(--rose);border-color:var(--rose);color:#fff}.btn.main:hover{background:#a52c5b}
+.btn.danger{color:var(--red);border-color:#e39aa8}
+.link{background:none;border:0;padding:4px;min-height:32px;color:var(--rose);font-weight:600}.link:hover{text-decoration:underline}
+.icon{width:42px;height:42px;border-radius:50%;border:1px solid var(--line);background:var(--in);display:grid;place-items:center;flex:none}
+.icon:hover{border-color:var(--rose);background:var(--hi)}
+.ic{width:24px;height:24px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.icon svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.dot{width:12px;height:12px;flex:none;display:inline-block;vertical-align:-1px}
+.badge{display:inline-flex;align-items:center;gap:6px;padding:2px 9px;border-radius:999px;font-size:13px;font-weight:600;white-space:nowrap}
+.lv-green{background:var(--green-l);color:#1c5f40}.lv-yellow{background:var(--yellow-l);color:#6b4700}.lv-red{background:var(--red-l);color:#9c1830}.lv-none{background:#f6dfe8;color:#5e3a4c}.lv-note{background:#e9e0fa;color:#4d3591}
+
+/* One screen: header, body map + checklist, data entry */
+#app{max-width:1360px;min-height:100%;margin:0 auto;padding:14px 18px 12px;display:grid;grid-template-rows:auto auto minmax(430px,1fr) auto auto;gap:14px}
+#bars{display:grid;gap:8px}#bars:not(:has(>:not([hidden]))){margin-top:-14px}
+.strip{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:8px 14px;border-radius:12px}.strip p{flex:1 1 260px}
+#demoBar{background:var(--hi)}#redBar{background:var(--red-d);color:#fff}.strip .btn{min-height:34px;padding:4px 14px}
+header{display:flex;align-items:center;gap:14px;padding:10px 16px}
+.brand{display:flex;align-items:center;gap:10px;padding-right:16px;border-right:1px solid var(--line2)}
+.brand svg{width:40px;height:40px;flex:none}.brand h1{font-size:23px;letter-spacing:.08em;white-space:nowrap}
+#tiles{flex:1;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.tile{display:flex;align-items:center;gap:10px;text-align:left;padding:6px 10px;min-height:58px;border-radius:10px;border:1px solid var(--line2);background:var(--in)}
+.tile:hover{background:var(--hi)}.tile .ic{color:var(--c)}.tile span{display:block;line-height:1.25}
+.tile .n{font-size:13px;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tile .val{font:600 19px/1.2 var(--head);white-space:nowrap}
+.tile.t-green{border-color:#7cc7a3}.tile.t-yellow{border-color:var(--yellow)}.tile.t-red{border-color:var(--red);background:var(--red-l)}
+#status{display:flex;align-items:center;gap:9px;min-height:44px;padding:4px 14px 4px 5px;border-radius:999px;border:1px solid currentColor;font-weight:600;text-align:left;line-height:1.15;font-size:14px;white-space:nowrap}
+#status svg{width:34px;height:34px}#status.lv-red{background:var(--red-d);color:#fff}
+
+main{display:grid;grid-template-columns:minmax(0,1.32fr) minmax(0,1fr);gap:14px}
+#map{position:relative;overflow:hidden}
+#stage{height:100%;min-height:430px;grid-template-rows:minmax(0,1fr);display:grid;grid-template-columns:minmax(0,.82fr) minmax(0,1fr);gap:10px;padding:12px 14px;align-items:center}
+#figure{width:100%;height:0;min-height:100%}
+#cards{display:grid;gap:8px}
+.call{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;text-align:left;padding:8px 12px;border:1px solid var(--line2);border-radius:10px;background:var(--in)}
+.call:hover,.call.hot{border-color:var(--rose);background:var(--hi)}
+.call .ic{width:28px;height:28px;color:var(--c)}.call .ic.go{width:16px;height:16px;color:var(--soft)}
+.call b{font:600 17px/1.2 var(--head);display:block}.call .v{display:flex;gap:6px;align-items:center;font-size:14px;line-height:1.4}.call .dot{width:9px;height:9px}
+.organ{cursor:pointer;outline:none}.organ .halo{fill:#fff;fill-opacity:0;stroke:#a52c5b;stroke-opacity:0;stroke-width:2}
+.organ:hover .halo,.organ.hot .halo,.organ:focus-visible .halo{fill-opacity:.35;stroke-opacity:.9}
+.organ[data-region=body]:hover .skin,.organ[data-region=body].hot .skin,.organ[data-region=body]:focus-visible .skin{stroke-width:4;fill-opacity:.95}
+
+#checklist{padding:12px 16px;display:flex;flex-direction:column}
+.chead{display:flex;align-items:center;gap:9px;margin-bottom:4px}.chead .ic{color:var(--lav)}.chead h2{flex:1}
+.chead .btn{min-height:34px;padding:4px 13px}
+.slots{flex:1;display:flex;flex-direction:column;justify-content:space-evenly}
+.slot{padding:7px 0;border-bottom:1px solid var(--line2)}.slot:last-child{border:0}
+.slot h3{display:flex;align-items:center;gap:8px;font-size:16px;margin-bottom:2px}.slot h3 .ic{width:18px;height:18px;color:var(--c)}.slot h3 em{margin-left:auto;font:600 13px var(--sans);color:var(--soft)}
+.task{display:flex;gap:8px;padding-left:26px}.task label{flex:1;display:flex;gap:10px;padding:4px 0;cursor:pointer;line-height:1.35;font-size:14.5px}
+.task input:checked+span{color:var(--soft);text-decoration:line-through}
+.task button{border:0;background:none;color:var(--red);font-size:13px;font-weight:600}
+input[type=checkbox]{appearance:none;width:18px;height:18px;margin:1px 0 0;flex:none;border:1.5px solid #c0809b;border-radius:4px;background:var(--in);display:grid;place-items:center;cursor:pointer}
+input[type=checkbox]:checked{background:var(--rose);border-color:var(--rose)}input[type=checkbox]:checked::after{content:"";width:9px;height:5px;border:solid #fff;border-width:0 0 2.5px 2.5px;transform:translateY(-1px) rotate(-45deg)}
+.prog{height:5px;border-radius:9px;background:var(--line2);overflow:hidden;margin-top:6px}.prog i{display:block;height:100%;background:var(--rose);border-radius:9px}
+
+/* Data entry */
+#hub{padding:12px 16px}
+#hub .entry-row{display:grid;grid-template-columns:minmax(0,270px) minmax(0,1fr);gap:14px;align-items:start}
+.f{display:block}.f>span,legend{display:block;font-size:13px;color:var(--soft);margin-bottom:4px;padding:0}
+input:not([type=checkbox]):not([type=radio]):not([type=file]),select,textarea{width:100%;min-height:42px;padding:7px 11px;border:1px solid var(--line);border-radius:10px;background:var(--in)}
+select option{background:#fffafc}textarea{min-height:56px;resize:vertical}
+input:hover,select:hover{border-color:var(--rose)!important}
+.f>span.join{display:flex;gap:6px;color:inherit;margin:0}.join input{flex:1}.join select{width:92px!important;flex:none}
+.wait{border:1px dashed var(--line);border-radius:10px;min-height:42px;padding:10px 12px;color:var(--soft);margin-top:23px}
+fieldset{border:0;margin:0;padding:0}.checks{display:grid;gap:8px}.checks label{display:flex;gap:10px;cursor:pointer;line-height:1.35;font-size:14.5px}
+.scale{display:flex;gap:5px;flex-wrap:wrap}.scale label{flex:1 0 30px;cursor:pointer}.scale input{position:absolute;opacity:0;width:1px!important;height:1px!important}
+.scale span{display:grid;place-items:center;min-height:42px;border:1px solid var(--line);border-radius:10px;background:var(--in);font-weight:600;font-size:14px}
+.scale label:hover span{border-color:var(--rose)}.scale input:checked+span{background:var(--rose);color:#fff;border-color:var(--rose)}.scale input:focus-visible+span{outline:2px solid var(--rose);outline-offset:2px}
+details.more summary{cursor:pointer;color:var(--rose);font-weight:600;font-size:14px;padding:4px 0}.err{color:#a81430;font-weight:600;font-size:14px}.err:empty{display:none}
+.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.f.full{grid-column:1/-1}
+#hub .entryForm{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 14px}
+#hub .entryForm h3,#hub .entryForm .scale+.hint{display:none}#hub .fhint,#hub .err{grid-column:1/-1;order:3}#hub .fhint{margin:0!important}
+#hub .fields{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:flex-end}#hub .f{flex:1 1 165px}#hub fieldset.f{flex:3 1 340px}#hub .fields .checks.full,#hub .fields details{flex:1 1 100%}
+#hub .fields .checks.full{display:flex;flex-wrap:wrap;gap:6px 22px}#hub details .checks{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));margin:4px 0 8px}
+#hub .save{margin-top:23px}#hub .save .btn{min-height:42px;padding-inline:22px;box-shadow:0 0 18px rgba(196,58,112,.25)}
+.tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px;padding-top:10px;border-top:1px solid var(--line2)}.tools p{flex:1 1 200px}.tools .btn{min-height:36px;padding:4px 14px}
+footer{font-size:13px;color:var(--soft);padding:0 4px}
+
+/* Chart panel on top of the body map */
+.panel{position:absolute;inset:0;z-index:10;background:linear-gradient(180deg,#fff4f8,var(--card2));display:flex;flex-direction:column}
+.phead{display:flex;gap:12px;align-items:center;padding:9px 12px 9px 18px;border-bottom:1px solid var(--line2)}.phead h2{flex:1;font-size:22px}
+.phead .icon{background:var(--rose);border-color:var(--rose);color:#fff}.phead .icon:hover{background:#a52c5b}
+.pbody{overflow-y:auto;padding:12px 18px 18px;flex:1}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}.chip{min-height:34px;padding:4px 13px;border-radius:999px;border:1px solid var(--line);background:var(--in);font-weight:600;font-size:14px}
+.chip:hover{background:var(--hi)}.chip[aria-pressed=true]{background:var(--rose);border-color:var(--rose);color:#fff}
+.pinfo{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:4px}
+.month{display:flex;align-items:center;gap:6px}.month strong{min-width:118px;text-align:center;font-size:14px}.month .icon{width:34px;height:34px}
+#phist{margin-top:14px;padding-top:6px;border-top:1px solid var(--line2)}
+.chart{position:relative}.chart svg{display:block;width:100%;overflow:visible;touch-action:pan-y}.chart text{font:13px var(--sans);fill:var(--soft)}
+.tip{position:absolute;z-index:5;pointer-events:none;background:#4a1f35;color:#fff;padding:6px 10px;border-radius:9px;font-size:13px;line-height:1.35;white-space:nowrap;transform:translate(-50%,-100%)}
+.key{display:flex;gap:4px 14px;flex-wrap:wrap;font-size:13px;color:var(--soft);margin-top:6px}.key span{display:inline-flex;gap:6px;align-items:center}.key .dot{width:10px;height:10px}.sw{width:16px;height:10px;border-radius:3px;background:#cbeedb}.ln{width:16px;height:3px}
+.empty{padding:24px 16px;text-align:center;color:var(--soft);border:1px dashed var(--line);border-radius:12px}
+.entry{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:9px 0;border-bottom:1px solid var(--line2);align-items:start}.entry:last-child{border:0}
+.entry>div:last-child{text-align:right}.entry .big{font:600 18px var(--head)}.entry .acts{display:flex;gap:6px;justify-content:flex-end}
+
+/* Pop-ups and full-size sheets */
+dialog{border:1px solid var(--line);border-radius:20px;padding:0;width:min(600px,calc(100vw - 24px));max-height:min(92vh,860px);color:var(--ink);background:#fff4f8;box-shadow:0 0 60px rgba(140,40,85,.3);overflow:hidden}
+dialog[open]{display:flex;flex-direction:column}dialog::backdrop{background:rgba(150,70,105,.35);backdrop-filter:blur(5px)}
+.sheet{width:min(1180px,calc(100vw - 24px))}
+.dh{display:flex;gap:14px;align-items:center;padding:16px 22px;border-bottom:1px solid var(--line2)}.dh>div:not(.month){flex:1}.dh h2{font-size:23px}
+.db{padding:18px 22px;overflow-y:auto}.db>*+*{margin-top:16px}.db h3{margin-bottom:5px}.db ol,.db ul{margin:0;padding-left:22px}.db li+li{margin-top:5px}
+.df{padding:12px 22px;border-top:1px solid var(--line2);display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end}
+.yellow{border-color:var(--yellow)}.yellow .dh{background:var(--yellow-l);color:#6b4700}.red{border:3px solid var(--red)}.red .dh{background:var(--red-d);color:#fff}
+.red .do{background:var(--red-l);border-radius:12px;padding:14px}.red .do li{font-weight:600}
+.facts{display:grid;grid-template-columns:auto minmax(0,1fr);gap:5px 18px;background:var(--in);border-radius:12px;padding:12px 15px;margin:0}.facts dt{color:var(--soft)}.facts dd{margin:0;font-weight:600}
+.call-now{display:block;text-align:center;background:var(--red-d);color:#fff;border-radius:12px;padding:13px;font-weight:700;font-size:19px;text-decoration:none}
+.sos-list{display:grid;gap:7px}.sos-list button{min-height:46px;text-align:left;padding:8px 15px;border-radius:12px;border:1px solid #e39aa8;background:var(--red-l);color:#8c1328;font-weight:600}.sos-list button:hover{background:var(--red-d);color:#fff}
+.optgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.opt{display:flex;gap:9px;padding:10px 11px;border:1px solid var(--line);border-radius:10px;cursor:pointer;background:var(--in);font-size:14px;line-height:1.3}.opt:has(:checked){border-color:var(--rose);background:var(--hi)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:12px}.cc{padding:14px 16px}.cc .t{display:flex;gap:8px;justify-content:space-between;align-items:flex-start;margin-bottom:6px}
+.refs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:0 26px}.refs div{padding:9px 0;border-bottom:1px solid var(--line2)}
+.start{width:min(400px,calc(100vw - 24px));text-align:center}.start .db{padding:26px 26px 20px}.start .f,.start fieldset{text-align:left}.start .logo{width:60px;height:60px;margin:0 auto;display:block}.start h2{font-size:26px;margin-top:10px}.start .btn.main{width:100%;min-height:46px;font-size:16px}
+#toast{position:fixed;inset:92px auto auto 50%;transform:translateX(-50%);width:min(540px,calc(100vw - 24px));padding:12px 16px;border-radius:14px;border:1px solid currentColor;box-shadow:0 8px 40px rgba(120,40,75,.3);display:flex;gap:12px;align-items:center;margin:0}#toast p{flex:1}
+
+@media(max-width:1080px){header{flex-wrap:wrap}.brand{border:0;margin-right:auto}#tiles{order:3;flex:1 1 100%}}
+@media(max-width:860px){#app{display:flex;flex-direction:column;padding:10px}main{grid-template-columns:minmax(0,1fr)}#tiles{display:flex;overflow-x:auto;scrollbar-width:none}.tile{flex:0 0 158px}#hub .entry-row{grid-template-columns:minmax(0,1fr)}.wait{margin-top:0}#figure{height:470px;min-height:0}#stage{grid-template-rows:auto}}
+@media(max-width:560px){#stage{grid-template-columns:minmax(0,1fr)}header{padding:10px;gap:10px}.brand{padding:0}.brand h1{font-size:18px;letter-spacing:.04em}.brand svg{width:32px;height:32px}#status{font-size:13px;padding-right:9px;white-space:normal;max-width:122px;gap:6px}header .icon{width:38px;height:38px}#status svg{width:28px;height:28px}
+  .panel{position:fixed;z-index:40}#hub .entryForm{grid-template-columns:minmax(0,1fr)}#hub .save{margin-top:8px}#hub .save .btn{width:100%}.tools .btn{flex:1 1 45%}.dh,.db,.df{padding-inline:16px}}
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="card">
+    <div class="brand"><svg viewBox="0 0 48 48" aria-hidden="true"><use href="#logo"/></svg><h1>FEMME VITAL</h1></div>
+    <div id="tiles"></div>
+    <button id="status" aria-live="polite"></button>
+    <button class="icon" id="openProfile" aria-label="Profile and settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-5 4-7 8-7s7 2 8 7"/></svg></button>
+  </header>
+
+  <div id="bars">
+    <div class="strip" id="redBar" hidden><p><strong></strong> Seek medical help now. Closing the pop-up does not mean this has passed.</p><button class="btn" id="showRed">Show what to do</button></div>
+    <div class="strip" id="demoBar" hidden><p><strong>SAMPLE DATA.</strong> Readings marked Sample are made up, not yours.</p></div>
+  </div>
+
+  <main>
+    <div class="card" id="map">
+      <div id="stage"><svg id="figure" viewBox="250 14 260 696" role="group" aria-label="Female body map"></svg><div id="cards"></div></div>
+      <div class="panel" id="panel" role="region" aria-labelledby="ptitle" hidden></div>
+    </div>
+    <div class="card" id="checklist"></div>
+  </main>
+
+  <div class="card" id="hub">
+    <div class="entry-row">
+      <label class="f"><span>Health factor</span><select id="factor"></select></label>
+      <div id="mainForm"></div>
+    </div>
+    <div class="tools"><p class="hint" id="updated"></p><button class="btn" id="openSymptoms">Check symptoms</button><button class="btn" data-open="charts">All charts</button><button class="btn" data-open="log">Health log</button><button class="btn" data-open="alerts">Alerts</button><button class="btn" data-open="reference">Reference ranges</button></div>
+  </div>
+
+  <footer>Femme Vital is a tracking and educational tool. It does not diagnose, and ranges vary from person to person.</footer>
+</div>
+
+<dialog class="sheet" id="charts" aria-label="All charts"><div class="dh"><div><h2>All charts</h2></div><div class="month"><button class="icon" data-month="-1" aria-label="Previous month"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><strong class="mname"></strong><button class="icon" data-month="1" aria-label="Next month"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div><button class="icon" data-shut aria-label="Close"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></button></div><div class="db"><div class="grid" id="chartGrid"></div></div></dialog>
+<dialog class="sheet" id="log" style="width:min(680px,calc(100vw - 24px))" aria-label="Health log"><div class="dh"><div><h2>Health log</h2></div><select id="logFilter" aria-label="Filter health log" style="width:auto"></select><button class="icon" data-shut aria-label="Close"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></button></div><div class="db" id="logList"></div></dialog>
+<dialog class="sheet" id="alerts" style="width:min(680px,calc(100vw - 24px))" aria-label="Alerts"><div class="dh"><div><h2>Alerts</h2></div><button class="icon" data-shut aria-label="Close"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></button></div><div class="db" id="alertList"></div></dialog>
+<dialog class="sheet" id="reference" style="width:min(760px,calc(100vw - 24px))" aria-label="Reference ranges"><div class="dh"><div><h2>Reference ranges for your age</h2></div><button class="icon" data-shut aria-label="Close"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></button></div><div class="db"><div class="refs" id="refs"></div><p class="hint">These are general ranges, not personal medical advice. The alert thresholds have not yet been approved by a qualified healthcare professional and must be reviewed before real-world use. Femme Vital does not measure hormones or organ function and cannot diagnose or rule out any condition. A green status only means nothing you entered triggered an alert. Never start, stop or change medication because of this app.</p></div></dialog>
+<dialog id="dlg"></dialog>
+<div id="toast" role="status" popover="manual" hidden></div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="logo" viewBox="0 0 48 48"><circle cx="24" cy="24" r="23" fill="#fff" stroke="#d9527f" stroke-width="1.5"/><path d="M24 36C12 29 9 21 14 15c4-4 9-1 10 4 1-5 6-8 10-4 5 6 2 14-10 21Z" fill="#d9527f"/><path d="M24 35V21M24 27c-4 0-6-2-6-5M24 31c4 0 6-2 6-5" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/></symbol></svg>
+<script>
+/* =====================================================================
+   1. CLINICAL CONFIG: every threshold in the app lives in this block.
+   Prototype values. A qualified healthcare professional must review them
+   before real-world use. Change a number here and the forms, charts,
+   pop-ups and dashboard status all follow.
+   ===================================================================== */
+const CONFIG = {
+  clinicallyReviewed: false,
+  adultAge: 18,
+  // Green overall status needs this many different factors in range, recently.
+  overall: { minGreenFactors: 3, withinDays: 30 },
+  bp: {                               // mmHg, ages 13 and over
+    minAge: 13,
+    normal:   { sys: 120, dia: 80 },  // green is below both
+    stage1:   { sys: 130, dia: 80 },
+    followUp: { sys: 140, dia: 90 },
+    urgent:   { sys: 180, dia: 120 }, // red is ABOVE either
+    low:      { sys: 90,  dia: 60 }   // ADDED: not in the brief, needs review
+  },
+  glucose: {                          // mg/dL
+    minAge: 13, perMmol: 18.0182,
+    urgentLow: 54, low: 70, elevated: 100, followUp: 126,
+    veryHigh: 250                     // diabetes-plan level; also used for any non-fasting reading
+  },
+  cycle: { teen: [21, 45], adult: [21, 35], prompt: 90, changeDays: 10, minHistory: 3 },
+  period: { range: [2, 7] },
+  sleep: {                            // hours, first matching age band is used; null = no upper limit
+    bands: [
+      { maxAge: 12,  lo: 9, hi: 12 }, { maxAge: 17,  lo: 8, hi: 10 },
+      { maxAge: 60,  lo: 7, hi: null }, { maxAge: 64, lo: 7, hi: 9 }, { maxAge: 200, lo: 7, hi: 8 }
+    ],
+    repeat: 3, window: 7              // 3 of the last 7 nights = "regularly"
+  },
+  hr: { minAge: 13, range: [60, 100], prompt: [50, 120], persist: 3 },
+  water: { lowFraction: 0.6, lowDays: 3, baselineDays: 7 },
+  energy: { low: 2, drop: 2, minHistory: 5, persist: 3 },
+  pain: { greenMax: 3, severe: 7, worseningRun: 3 },
+  bbt: { fever: 38.0, checkLow: 35.0, delta: 0.6, minHistory: 5, window: 10, persist: 3, rise: 0.2 }
+};
+
+/* Values outside these limits are treated as typing or unit mistakes. */
+const LIMITS = {
+  sys: [50, 300], dia: [20, 200], mgdl: [20, 1000], mmol: [1.1, 55.5], cycle: [5, 400], period: [1, 60],
+  sleep: [0, 24], hr: [25, 250], litres: [0.01, 10], energy: [1, 5], pain: [0, 10], bbt: [34, 42]
+};
+
+/* red: true means an emergency on its own, whatever the numbers say. */
+const SYMPTOMS = {
+  chestPain:  { t: 'Chest pain or pressure', red: true },
+  breath:     { t: 'Severe difficulty breathing', red: true },
+  faint:      { t: 'Fainting, collapse or becoming unresponsive', red: true },
+  confusion:  { t: 'New confusion or unable to respond normally', red: true },
+  neuro:      { t: 'Sudden weakness, numbness, trouble speaking or vision change', red: true },
+  seizure:    { t: 'Seizure, or unable to swallow safely', red: true },
+  suddenPain: { t: 'Sudden, severe or unusual pelvic or abdominal pain', red: true },
+  bleedFaint: { t: 'Heavy bleeding with faintness or collapse', red: true },
+  severeDizzy:{ t: 'Severe dizziness' },
+  weak:       { t: 'Marked weakness' },
+  heavyBleed: { t: 'Heavy bleeding' },
+  fever:      { t: 'Fever' },
+  headache:   { t: 'Severe headache' },
+  vomiting:   { t: 'Vomiting' },
+  tummy:      { t: 'Abdominal pain' },
+  deepBreath: { t: 'Deep or rapid breathing' },
+  cantDrink:  { t: 'Unable to drink or keep fluids down' },
+  shaky:      { t: 'Shaky, sweaty or light-headed' },
+  darkUrine:  { t: 'Dark urine, dry mouth or strong thirst' },
+  palpitations:{ t: 'Racing or irregular heartbeat' },
+  sleepy:     { t: 'Constantly sleepy during the day' },
+  unwell:     { t: 'Feeling generally unwell' }
+};
+const EMERGENCY = Object.keys(SYMPTOMS).filter(k => SYMPTOMS[k].red);
+const GENERAL_SYMPTOMS = ['severeDizzy','weak','heavyBleed','fever','headache','vomiting','cantDrink','palpitations','darkUrine','sleepy','unwell'];
+
+/* =====================================================================
+   2. FACTORS: the ten things the app tracks
+   ===================================================================== */
+const FACTORS = {
+  sleep:   { name: 'Sleep duration', unit: 'hours', short: 'h', chart: 'line', sym: ['sleepy','confusion'] },
+  hr:      { name: 'Resting heart rate', unit: 'bpm', short: 'bpm', chart: 'line', sym: ['chestPain','breath','faint','severeDizzy','palpitations'] },
+  bp:      { name: 'Blood pressure', unit: 'mmHg', short: 'mmHg', chart: 'line', sym: ['chestPain','breath','neuro','confusion','faint','headache'] },
+  glucose: { name: 'Fasting blood glucose', unit: 'mg/dL', short: 'mg/dL', chart: 'line', sym: ['shaky','vomiting','tummy','deepBreath','cantDrink','confusion','seizure'] },
+  cycle:   { name: 'Menstrual cycle length', unit: 'days', short: 'days', chart: 'bars', dateOnly: true, sym: ['suddenPain','faint'] },
+  period:  { name: 'Period duration', unit: 'days', short: 'days', chart: 'bars', dateOnly: true, sym: ['severeDizzy','weak','breath','bleedFaint','suddenPain'] },
+  pain:    { name: 'Period pain and cramps', unit: 'out of 10', short: '/ 10', chart: 'line', sym: ['suddenPain','faint','fever','heavyBleed'] },
+  water:   { name: 'Daily water intake', unit: 'litres', short: 'L', chart: 'daily', sym: ['darkUrine','severeDizzy','cantDrink','confusion','faint'] },
+  energy:  { name: 'Energy and fatigue', unit: 'out of 5', short: '/ 5', chart: 'line', sym: ['breath','confusion','faint'] },
+  bbt:     { name: 'Basal body temperature', unit: '°C', short: '°C', chart: 'line', sym: ['unwell','breath','confusion','faint'] }
+};
+
+/* =====================================================================
+   3. RULES ENGINE: pure functions. An entry + its history + the profile
+   go in, one result comes out. Nothing here touches the page.
+   Levels: green, yellow, red, note (worth watching, no alert),
+           none (recorded, cannot be classified)
+   ===================================================================== */
+const TAG = { ok: 'Within reference range', out: 'Outside reference range', review: 'Needs medical review',
+              urgent: 'Urgent assessment', emergency: 'Medical emergency', watch: 'Worth watching', rec: 'Recorded' };
+const mean = a => a.reduce((s, x) => s + x, 0) / a.length;
+const day = s => s.slice(0, 10);
+const r1 = n => Math.round(n * 10) / 10;
+
+function ageAt(p, at) {
+  if (!p || !p.birthYear) return null;
+  const [y, m, d] = day(at).split("-").map(Number), bd = p.birthDay || 1;
+  return y - p.birthYear - (m < p.birthMonth || (m === p.birthMonth && d < bd) ? 1 : 0);
+}
+function sleepBand(age) { return CONFIG.sleep.bands.find(b => age <= b.maxAge); }
+function hrRange(p) { return p.hrLo && p.hrHi ? [p.hrLo, p.hrHi] : CONFIG.hr.range; }
+
+/* The reference range that applies to this person: numbers for the chart band, words for people. */
+function refFor(f, p, at) {
+  const age = ageAt(p, at), C = CONFIG;
+  if (age === null) return { text: 'Add your date of birth to see a reference range' };
+  const adult = age >= C.adultAge, who = adult ? 'adults' : 'teenagers';
+  const young = { text: 'No range is applied under age 13. Ask your clinician.' };
+  switch (f) {
+    case 'bp': return age < C.bp.minAge ? young : { lo: C.bp.low.sys, hi: C.bp.normal.sys, text: `Below ${C.bp.normal.sys} and below ${C.bp.normal.dia} mmHg` };
+    case 'glucose': return age < C.glucose.minAge ? young : { lo: C.glucose.low, hi: C.glucose.elevated,
+        text: `Fasting: ${C.glucose.low}–${C.glucose.elevated - 1} mg/dL (${r1(C.glucose.low / C.glucose.perMmol)}–${r1((C.glucose.elevated - 1) / C.glucose.perMmol)} mmol/L)` };
+    case 'cycle': { const [lo, hi] = adult ? C.cycle.adult : C.cycle.teen; return { lo, hi, text: `${lo}–${hi} days (${who})` }; }
+    case 'period': { const [lo, hi] = C.period.range; return { lo, hi, text: `${lo}–${hi} days` }; }
+    case 'sleep': { const b = sleepBand(age); return { lo: b.lo, hi: b.hi, text: b.hi ? `${b.lo}–${b.hi} hours at your age` : `${b.lo} or more hours at your age` }; }
+    case 'hr': { if (age < C.hr.minAge && !p.hrLo) return young; const [lo, hi] = hrRange(p); return { lo, hi, text: `${lo}–${hi} bpm at rest${p.hrLo ? ' (your personal range)' : ''}` }; }
+    case 'energy': return { lo: 3, hi: 5, text: 'Scores of 3–5' };
+    case 'pain': return { lo: 0, hi: C.pain.greenMax, text: `Scores of 0–${C.pain.greenMax}, if manageable` };
+    case 'water': return p.waterTarget ? { line: p.waterTarget, text: `Your personal target: ${p.waterTarget} L a day` } : { text: 'No universal range. Needs vary from person to person.' };
+    case 'bbt': return { text: 'No universal range. Compared with your own baseline.' };
+  }
+  return { text: '' };
+}
+
+function dayTotals(entries) {
+  const m = new Map();
+  for (const e of entries) m.set(day(e.at), (m.get(day(e.at)) || 0) + e.v);
+  return [...m].sort((a, b) => a[0] < b[0] ? -1 : 1);
+}
+
+const CALL = 'Contact your local emergency services or go to the nearest emergency department now.';
+const TELL = 'Tell a trusted adult or someone nearby straight away so you are not alone.';
+const NOWAIT = 'Do not wait for another reading, and do not delay help to enter more data here.';
+const PRO = 'Discuss results that continue or worry you with a qualified healthcare professional.';
+const EMERG_SEEK = 'Now. Get emergency help if any of these symptoms are happening or come back.';
+const ROUTINE = 'Book a routine appointment if this continues. Get emergency help for chest pain, severe trouble breathing, fainting, or new confusion.';
+
+/* entry: {f, at, v, v2, ctx, sym}; prior: earlier entries of the same factor, oldest first */
+function evaluate(e, prior, p) {
+  const C = CONFIG, age = ageAt(p, e.at), sym = e.sym || [], ctx = e.ctx || {}, has = k => sym.includes(k);
+  const ref = e.f === 'symptoms' ? { text: 'Emergency warning signs, whatever your readings show' } : refFor(e.f, p, e.at);
+  const out = (level, tag, title, why, todo = [], seek = ROUTINE, more = {}) => {
+    todo = todo.slice();
+    if (age !== null && age < C.adultAge && level === 'yellow') todo.push('Tell a parent, guardian or another trusted adult about this.');
+    return { level, tag, title, why, todo, seek, ref: ref.text, ...more };
+  };
+  const emergency = (why, extra = []) => out('red', TAG.emergency, 'Possible medical emergency: seek urgent assessment', why,
+    [CALL, TELL, ...extra, NOWAIT], EMERG_SEEK, { symptom: true });
+  const ok = () => out('green', TAG.ok, 'Within the reference range', 'This reading is within the expected reference range.');
+  const rec = why => out('none', TAG.rec, 'Recorded', why);
+  const watch = why => out('note', TAG.watch, 'Worth watching', why);
+
+  // Emergency override: comes first and ignores every number.
+  const reds = sym.filter(k => SYMPTOMS[k] && SYMPTOMS[k].red);
+  if (reds.length) {
+    const extra = [];
+    if (reds.some(k => ['faint','confusion','seizure'].includes(k))) extra.push('If someone is unconscious or cannot swallow safely, do not give them food or drink.');
+    return emergency(`You reported: ${reds.map(k => SYMPTOMS[k].t.toLowerCase()).join('; ')}. These can be emergency warning signs even when every reading is in range.`, extra);
+  }
+  if (e.f === 'symptoms') {
+    if (has('cantDrink') && has('weak')) return emergency('Being unable to keep fluids down together with marked weakness can need urgent care.');
+    if (has('heavyBleed') && (has('severeDizzy') || has('weak'))) return emergency('Heavy bleeding with severe dizziness or marked weakness can need emergency care.');
+    return out('yellow', TAG.review, 'Your symptoms need attention', `You reported: ${sym.map(k => SYMPTOMS[k].t.toLowerCase()).join('; ')}. Symptoms like these have many possible causes, and most are not emergencies.`,
+      ['Note when it started and what makes it better or worse.', 'Rest, and keep track of any change.', 'Speak to a healthcare professional if it continues, returns or gets worse.'],
+      'Soon if it does not settle. Straight away if it becomes severe, or you faint, become confused, have chest pain or struggle to breathe.', { symptom: true });
+  }
+  if (age === null) return rec('Add your date of birth in your profile so the right range can be used.');
+
+  let res;
+  switch (e.f) {
+    case 'bp': {
+      const s = e.v, d = e.v2, over = t => s >= t.sys || d >= t.dia;
+      if (age < C.bp.minAge) { res = rec('Blood pressure under age 13 needs age-specific interpretation by a clinician, so no range is applied.'); break; }
+      const retry = 'Sit quietly for 5 minutes, back supported, feet flat and arm at heart level, then measure again.';
+      if (s > C.bp.urgent.sys || d > C.bp.urgent.dia)
+        res = out('red', TAG.urgent, 'Very high blood pressure: seek urgent assessment',
+          `Your reading is above ${C.bp.urgent.sys} systolic or ${C.bp.urgent.dia} diastolic. A reading this high needs prompt medical assessment, even if you feel well. One reading does not confirm an emergency.`,
+          ['If you have chest pain, trouble breathing, weakness, vision changes, confusion or difficulty speaking, call emergency services now. Do not re-measure first.',
+           'If you have none of those symptoms: ' + retry[0].toLowerCase() + retry.slice(1), 'Contact a doctor or urgent care service today, even if the second reading is lower.', TELL],
+          'Today for this reading. Immediately, by emergency services, if any of the symptoms above appear.');
+      else if (over(C.bp.followUp)) res = out('yellow', TAG.review, 'Your blood pressure needs attention',
+          'Your blood pressure is outside the reference range, at a level where medical follow-up is recommended. Stress, activity and technique can all raise a single reading.',
+          [retry, 'Record repeat readings on different days.', 'Arrange a check with a healthcare professional.']);
+      else if (over(C.bp.normal)) res = out('yellow', TAG.out, 'Your blood pressure needs attention',
+          s >= C.bp.stage1.sys || d >= C.bp.stage1.dia ? 'Your reading is above the reference range. Repeated readings at this level are worth discussing with a professional.' : 'Your systolic reading is slightly above the reference range. A single reading like this is common.',
+          [retry, 'Record a few more readings over the coming days.', PRO]);
+      else if (s < C.bp.low.sys || d < C.bp.low.dia) res = out('yellow', TAG.out, 'Your blood pressure reading is low',
+          'This is lower than usual for many people. Some people always have low readings and feel well. It matters more if you feel dizzy or faint.',
+          ['Check the cuff position and measure again.', 'Record any dizziness, weakness or light-headedness.', PRO]);
+      else res = ok();
+      break;
+    }
+    case 'glucose': {
+      const g = e.v, fasting = ctx.fasting !== false, sick = ['vomiting','tummy','deepBreath','cantDrink'].filter(has);
+      const plan = 'Follow the plan your own healthcare team has given you. This app cannot give treatment instructions.';
+      if (g < C.glucose.urgentLow) { res = out('red', TAG.urgent, 'Very low glucose reading: act now',
+          `Your reading is below ${C.glucose.urgentLow} mg/dL (${r1(C.glucose.urgentLow / C.glucose.perMmol)} mmol/L). Glucose this low can affect thinking and alertness quickly, so it needs action straight away.`,
+          ['Follow your low-glucose care plan immediately. If you have no plan, get urgent medical help now.', TELL,
+           'If there is confusion, a seizure, unconsciousness or trouble swallowing, call emergency services. Do not give food or drink to someone who is unconscious or cannot swallow.', 'Do not drive or stay alone.'],
+          'Now, if you have no care plan, do not improve quickly, or have any of the symptoms above.'); break; }
+      if (ctx.ketones || (g >= C.glucose.veryHigh && sick.length)) { res = emergency(ctx.ketones ? 'You reported high ketones according to your clinical plan. This can become serious quickly.'
+          : `Your glucose is high and you reported ${sick.map(k => SYMPTOMS[k].t.toLowerCase()).join(', ')}. Together these can need emergency care.`); break; }
+      if (g < C.glucose.low) { res = out('yellow', TAG.out, 'Your glucose reading is low', 'Your reading is below the reference range. Low readings matter most for people who manage diabetes.',
+          [plan, 'Check the meter and units, and re-check as your plan advises.', 'Do not ignore shakiness, sweating or confusion.'],
+          'Soon if lows repeat. Immediately if you become confused, cannot swallow, have a seizure or pass out.'); break; }
+      if (g >= C.glucose.veryHigh) { res = out('yellow', TAG.review, 'Your glucose reading is high', `Your reading is ${C.glucose.veryHigh} mg/dL or above. It needs prompt medical advice, whether or not you were fasting.`,
+          [p.diabetes ? 'Follow your diabetes plan, and check ketones if your care team has advised this.' : 'Check the meter and units, then contact a healthcare professional promptly.', 'Watch for vomiting, abdominal pain, deep or rapid breathing, or confusion.'],
+          'Promptly for this reading. Immediately if any of the symptoms above appear.'); break; }
+      if (age < C.glucose.minAge) { res = rec('Glucose under age 13 should be interpreted by a clinician, so no range is applied.'); break; }
+      if (!fasting) { res = rec('This was not a fasting reading, so the fasting range does not apply. What you ate, and when, changes what is expected.'); break; }
+      if (g >= C.glucose.followUp) res = out('yellow', TAG.review, 'Your fasting glucose needs attention',
+          'This is well above the fasting reference range. One home reading cannot diagnose anything, but it should be confirmed with proper clinical testing.',
+          ['Check the units, and that you had not eaten for at least 8 hours.', 'Arrange a clinical test with a healthcare professional soon.', plan]);
+      else if (g >= C.glucose.elevated) res = out('yellow', TAG.out, 'Your fasting glucose needs attention',
+          'This is slightly above the fasting reference range. Illness, stress, poor sleep or recent food can raise it.',
+          ['Check the units, and that you had not eaten for at least 8 hours.', 'Record another fasting reading on a different morning.', PRO]);
+      else res = ok();
+      break;
+    }
+    case 'cycle': {
+      const n = e.v, usual = prior.slice(-6).map(x => x.v);
+      if (n > C.cycle.prompt) res = out('yellow', TAG.review, 'A long gap between periods', `More than ${C.cycle.prompt} days passed between these periods. There are many possible causes, including pregnancy, stress and hormonal changes. It is not an emergency, but it should be evaluated.`,
+          ['Check that both dates are right.', 'Arrange a medical evaluation, and bring your cycle dates.', 'If pregnancy is possible, consider a test.']);
+      else if (n < ref.lo || n > ref.hi) res = out('yellow', TAG.out, 'Your cycle length needs attention', `This cycle is ${n < ref.lo ? 'shorter' : 'longer'} than the reference range for your age. Occasional variation is common.`,
+          ['Check that both dates are right.', 'Keep recording your period dates.', 'Discuss repeated changes with a healthcare professional.']);
+      else if (usual.length >= C.cycle.minHistory && Math.abs(n - mean(usual)) >= C.cycle.changeDays) res = out('yellow', TAG.out, 'Your cycle has changed', `This cycle is within the general range but differs from your recent average of ${r1(mean(usual))} days.`,
+          ['Check that both dates are right.', 'See whether the next cycle returns to your usual pattern.', PRO]);
+      else res = ok();
+      break;
+    }
+    case 'period': {
+      const heavy = ctx.flow === 'heavy' || ctx.flow === 'soaking', bad = ['severeDizzy','weak'].filter(has);
+      if (ctx.flow === 'soaking' || (heavy && bad.length)) res = emergency(ctx.flow === 'soaking'
+          ? 'You reported soaking about one pad or tampon an hour for more than two hours. Bleeding this heavy can need emergency care, especially with dizziness, weakness or breathlessness.'
+          : 'Heavy bleeding with severe dizziness or marked weakness can need emergency care.', ['Sit or lie down while you wait for help.']);
+      else if (e.v > C.period.range[1] || heavy || ctx.interferes || bad.length) {
+        const why = [e.v > C.period.range[1] && 'your period lasted longer than the reference range', heavy && 'you reported heavy bleeding', ctx.interferes && 'bleeding affected your normal activities', bad.length && 'you reported ' + bad.map(k => SYMPTOMS[k].t.toLowerCase()).join(' and ')].filter(Boolean).join(', and ');
+        res = out('yellow', heavy || ctx.interferes ? TAG.review : TAG.out, 'Your period needs attention', why[0].toUpperCase() + why.slice(1) + '. Ongoing or heavy bleeding can leave you tired and is worth checking.',
+          ['Note how often you change a pad or tampon.', 'Record tiredness, dizziness or breathlessness.', 'Discuss it with a healthcare professional.'],
+          'Soon if it repeats or continues. Immediately if you soak a pad or tampon every hour for more than two hours, or feel faint.');
+      } else if (e.v < C.period.range[0]) res = watch('This is shorter than the usual 2–7 days. One short period is common. Mention it to a professional if it keeps happening.');
+      else res = ok();
+      break;
+    }
+    case 'sleep': {
+      const isOut = x => { const b = sleepBand(ageAt(p, x.at)); return x.v < b.lo ? -1 : b.hi && x.v > b.hi ? 1 : 0; }, side = isOut(e);
+      const n = [...prior, e].slice(-C.sleep.window).filter(x => isOut(x) === side).length;
+      if (has('sleepy')) res = out('yellow', TAG.review, 'Daytime sleepiness needs attention', 'You reported being constantly sleepy during the day. This is worth discussing if it persists, whatever your hours of sleep.',
+          ['Keep a regular sleep and wake time.', 'Avoid driving when you feel sleepy.', PRO]);
+      else if (!side) res = ok();
+      else if (n >= C.sleep.repeat) res = out('yellow', TAG.out, 'Your sleep pattern needs attention', `${n} of your last ${Math.min(prior.length + 1, C.sleep.window)} recorded nights were ${side < 0 ? 'below' : 'above'} the recommended range for your age.`,
+          ['Look for changes in routine, stress, caffeine or screen time.', 'Aim for a consistent bedtime this week.', 'Seek advice if this continues or you still feel tired.']);
+      else res = watch(`One night ${side < 0 ? 'below' : 'above'} the recommended range is common. You will only be alerted if it becomes a pattern.`);
+      break;
+    }
+    case 'hr': {
+      if (age < C.hr.minAge && !p.hrLo) { res = rec('Heart rate under age 13 needs age-specific interpretation, so no range is applied.'); break; }
+      if (has('severeDizzy')) { res = emergency('You reported severe dizziness with this heart-rate reading. Together these can need urgent care.'); break; }
+      if (ctx.resting === false) { res = rec('You were not at rest, so the resting range does not apply. Sit quietly for at least 5 minutes and measure again.'); break; }
+      const [lo, hi] = hrRange(p), rest = [...prior.filter(x => !x.ctx || x.ctx.resting !== false), e].slice(-C.hr.persist);
+      const isOut = x => x.v < lo || x.v > hi, far = x => (x.v < C.hr.prompt[0] || x.v > C.hr.prompt[1]) && isOut(x);
+      const todo = ['Rest for 5 minutes and count your pulse for a full 60 seconds.', 'Note recent exercise, caffeine, illness, stress or symptoms.', PRO];
+      if (isOut(e)) {
+        const run = rest.length >= C.hr.persist;
+        if (run && rest.every(far)) res = out('yellow', TAG.review, 'Your heart rate needs prompt medical advice', `Your last ${C.hr.persist} resting readings were well outside the reference range.`, ['Contact a healthcare professional promptly.', ...todo.slice(0, 2)], 'Promptly. Get emergency help for chest pain, fainting, severe breathlessness or severe dizziness.');
+        else res = out('yellow', run && rest.every(isOut) ? TAG.review : TAG.out, 'Your resting heart rate needs attention', `This is ${e.v < lo ? 'below' : 'above'} your selected reference range. Fitness, stress, illness, caffeine and medication all affect heart rate, so a single reading may mean very little.`, todo);
+      } else if (has('palpitations')) res = out('yellow', TAG.review, 'Your symptoms need attention', 'Your heart rate is in range, but you reported a racing or irregular heartbeat.', ['Note when it happens and how long it lasts.', PRO]);
+      else res = ok();
+      break;
+    }
+    case 'water': {
+      if (has('cantDrink')) { res = emergency('You reported being unable to drink or keep fluids down. This can lead to serious dehydration.'); break; }
+      if (has('darkUrine') || has('severeDizzy')) { res = out('yellow', TAG.review, 'Possible signs of dehydration', 'You reported symptoms that can happen when the body is short of fluid, though they can have other causes.',
+          ['Consider heat, exercise and illness today.', 'Drink steadily rather than a large amount at once, unless you have been told to limit fluids.', 'Seek advice if you do not feel better.'],
+          'Soon if it does not improve. Immediately for confusion, collapse or being unable to keep fluids down.'); break; }
+      // Only earlier, finished days count: today's total is still growing.
+      const past = dayTotals(prior.filter(x => day(x.at) < day(e.at))), last = past.slice(-C.water.lowDays), base = past.slice(0, -C.water.lowDays);
+      const usual = p.waterTarget || (base.length >= C.water.baselineDays ? mean(base.map(x => x[1])) : null);
+      const today = prior.filter(x => day(x.at) === day(e.at)).reduce((s, x) => s + x.v, 0) + e.v;
+      if (usual && last.length === C.water.lowDays && last.every(x => x[1] < usual * C.water.lowFraction)) res = out('yellow', TAG.out, 'Your fluid intake looks low', `Your last ${C.water.lowDays} recorded days were well below ${p.waterTarget ? 'your personal target' : 'your usual intake'}.`,
+          ['Check that you recorded all your drinks.', 'Think about heat, activity and illness.', 'There is no need to catch up by drinking a lot at once.', 'Seek medical advice if you feel unwell.']);
+      else if (p.waterTarget && today >= p.waterTarget) res = out('green', 'Personal target met', 'Target met', `${r1(today)} L recorded for this day. There is no need to drink more just to exceed it.`);
+      else res = rec(`${Math.round(today * 100) / 100} L recorded for this day${p.waterTarget ? ` of your ${p.waterTarget} L target` : ''}.`);
+      break;
+    }
+    case 'energy': {
+      const base = prior.slice(-10).map(x => x.v), run = [...prior, e].slice(-C.energy.persist);
+      const todo = ['Track how long this continues.', 'Look at recent sleep, meals, stress and your cycle.', 'Discuss persistent fatigue with a healthcare professional.'];
+      if (e.v <= C.energy.low) { const long = run.length >= C.energy.persist && run.every(x => x.v <= C.energy.low);
+        res = out('yellow', long || ctx.interferes ? TAG.review : TAG.out, 'You reported low energy', long ? `Your last ${C.energy.persist} scores were all low. Lasting tiredness has many possible causes and is worth discussing.` : 'Low-energy days are common. They matter more if they continue or are unusual for you.', todo); }
+      else if (ctx.interferes) res = out('yellow', TAG.review, 'Fatigue is affecting your day', 'You reported that tiredness is getting in the way of normal activities.', todo);
+      else if (base.length >= C.energy.minHistory && mean(base) - e.v >= C.energy.drop) res = out('yellow', TAG.out, 'Your energy has dropped', `This is noticeably lower than your recent average of ${r1(mean(base))}.`, todo);
+      else res = ok();
+      break;
+    }
+    case 'pain': {
+      const with_ = ['fever','heavyBleed'].filter(has), run = [...prior, e].slice(-C.pain.worseningRun);
+      const worse = run.length === C.pain.worseningRun && run.every((x, i) => !i || x.v > run[i - 1].v) && e.v > C.pain.greenMax;
+      if (e.v >= C.pain.severe && with_.length) res = emergency(`You reported severe pain with ${with_.map(k => SYMPTOMS[k].t.toLowerCase()).join(' and ')}. Together these can need urgent care.`);
+      else if (e.v >= C.pain.severe || ctx.interferes || worse || with_.length) res = out('yellow', e.v >= C.pain.severe || ctx.interferes ? TAG.review : TAG.out, 'Your period pain needs attention',
+          e.v >= C.pain.severe ? 'You rated your pain as severe. Pain at this level deserves support, and you do not have to simply put up with it.' : ctx.interferes ? 'You reported that pain is getting in the way of everyday activities.' : worse ? 'Your last three pain scores have been rising.' : `You reported pain with ${with_.map(k => SYMPTOMS[k].t.toLowerCase()).join(' and ')}.`,
+          ['Record when it starts, how long it lasts and what it stops you doing.', 'Record any other symptoms.', 'Speak to a healthcare professional, especially if it repeats.'],
+          'Soon if it repeats or limits your day. Immediately for sudden or unusual severe pain, or pain with fainting, fever or heavy bleeding.');
+      else if (e.v > C.pain.greenMax) res = watch('This is moderate pain. Keep recording it, and seek advice if it gets worse or interferes with your day.');
+      else res = ok();
+      break;
+    }
+    case 'bbt': {
+      if (e.v >= C.bbt.fever) { res = out('yellow', TAG.review, 'This looks like a fever', `${C.bbt.fever.toFixed(1)} °C or above is generally considered a fever. It is a sign to rest and check how you feel, not a basal temperature change.`,
+          ['Check the reading again with a clean thermometer.', 'Rest, drink fluids as you normally would, and record symptoms.', 'Get medical advice if it lasts, rises or you feel very unwell.'],
+          'Soon if it lasts more than a couple of days. Immediately for confusion, trouble breathing, a stiff neck or collapse.'); break; }
+      if (e.v < C.bbt.checkLow) { res = out('yellow', TAG.out, 'This temperature is unusually low', 'Readings this low are often caused by thermometer position or timing.', ['Check the thermometer and measure again.', 'Seek urgent advice if you are shivering, drowsy or confused.']); break; }
+      if (has('unwell')) { res = out('yellow', TAG.review, 'You reported feeling unwell', 'Your temperature is not in the fever range, but how you feel matters too.', ['Record your symptoms.', 'Take your temperature again later.', PRO]); break; }
+      if (ctx.waking === false) { res = rec('This was not taken on waking, before getting up, so it is left out of your basal baseline.'); break; }
+      const base = prior.filter(x => (!x.ctx || x.ctx.waking !== false) && x.v < C.bbt.fever), n = C.bbt.persist;
+      if (base.length < C.bbt.minHistory) { res = rec(`Your baseline appears after ${C.bbt.minHistory} waking readings. You have ${base.length + 1}.`); break; }
+      // The baseline leaves out the run being tested, so a lasting change cannot hide itself.
+      const recent = [...base, e].slice(-n), older = base.slice(0, -(n - 1)).slice(-C.bbt.window).map(x => x.v), b = mean(older), diff = e.v - b;
+      const sign = `${diff > 0 ? '+' : '−'}${Math.abs(diff).toFixed(2)} °C from your recent baseline of ${b.toFixed(2)} °C.`;
+      if (recent.every(x => Math.abs(x.v - b) >= C.bbt.delta && Math.sign(x.v - b) === Math.sign(diff))) res = out('yellow', TAG.out, 'Your temperature pattern has changed', `Your last ${n} readings differ from your usual pattern: ${sign}`, ['Check that you measure at the same time, before getting up.', 'Record any symptoms.', 'Consider medical advice if you feel unwell or it continues.']);
+      else if (Math.abs(diff) >= C.bbt.delta) res = watch(sign + ' A single change is often due to sleep, alcohol, illness or timing.');
+      else if (recent.every(x => x.v - b >= C.bbt.rise)) res = rec(sign + ' A sustained rise may be associated with ovulation, but it does not confirm it.');
+      else res = rec(sign);
+      break;
+    }
+  }
+  if (p.pregnant && res.level === 'green' && ['bp','glucose','hr'].includes(e.f)) return rec('Recommended ranges are different in and just after pregnancy. Ask your maternity team which range applies to you.');
+  if (p.pregnant && res.level === 'yellow' && e.f === 'bp') res.todo.unshift('Contact your maternity team today about this reading.');
+  if (res.level === 'green' && sym.length) return out('yellow', TAG.review, 'Your symptoms need attention', `Your reading is in range, but you reported: ${sym.map(k => SYMPTOMS[k].t.toLowerCase()).join('; ')}.`, ['Note when it started and any change.', PRO]);
+  return res;
+}
+
+/* Evaluates everything and works out which alerts are active now.
+   - A newer reading of the same factor replaces the older one.
+   - Alerts raised by symptoms stay active until the user marks them addressed. */
+function computeHealth(entries, p, now) {
+  const by = {}, results = new Map(), latest = {}, active = [];
+  for (const e of [...entries].sort((a, b) => a.at < b.at ? -1 : a.at > b.at ? 1 : a.savedAt < b.savedAt ? -1 : 1)) (by[e.f] = by[e.f] || []).push(e);
+  for (const f in by) {
+    by[f].forEach((e, i) => results.set(e.id, evaluate(e, by[f].slice(0, i).filter(x => e.sample || !x.sample), p)));
+    if (f === 'symptoms') continue;
+    // An unclassifiable reading (for example, not at rest) must not hide an earlier alert.
+    const own = by[f].some(e => !e.sample) ? by[f].filter(e => !e.sample) : by[f]; // real readings always outrank samples
+    const usable = ['bp','hr','glucose'].includes(f) ? own.filter(e => results.get(e.id).level !== 'none') : own;
+    latest[f] = usable[usable.length - 1] || own[own.length - 1];
+  }
+  for (const f in by) for (const e of by[f]) {
+    const r = results.get(e.id), alerting = r.level === 'red' || r.level === 'yellow';
+    if (alerting && (f === 'symptoms' || (r.symptom && r.level === 'red') ? !e.resolvedAt : latest[f] === e)) active.push(e);
+  }
+  const lvl = e => results.get(e.id).level;
+  active.sort((a, b) => (lvl(a) === 'red' ? 0 : 1) - (lvl(b) === 'red' ? 0 : 1) || (a.at < b.at ? 1 : -1));
+  const cutoff = new Date(now); cutoff.setDate(cutoff.getDate() - CONFIG.overall.withinDays);
+  const real = entries.some(e => !e.sample);
+  const greens = Object.values(latest).filter(e => (!real || !e.sample) && lvl(e) === 'green' && new Date(e.at) >= cutoff).length;
+  const overall = active.some(e => lvl(e) === 'red') ? 'red' : active.length ? 'yellow' : greens >= CONFIG.overall.minGreenFactors ? 'green' : 'none';
+  return { by, results, latest, active, greens, overall };
+}
+</script>
+<script>
+{
+/* =====================================================================
+   4. STORAGE: this browser only
+   ===================================================================== */
+const KEY = 'femmevital.v1', $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const blank = () => ({ profile: null, entries: [], checks: {} });
+let demo = false, saveFailed = false, state = load();
+function load() { try { const d = JSON.parse(localStorage.getItem(KEY)); if (d && Array.isArray(d.entries)) return { ...blank(), ...d }; } catch {} return blank(); }
+function save() {
+  if (demo) return true;
+  try { localStorage.setItem(KEY, JSON.stringify(state)); saveFailed = false; return true; }
+  catch { saveFailed = true; toast('red', 'This browser could not save your data. Check that storage is allowed, then try again.'); return false; }
+}
+const P = () => state.profile || { conditions: [], tracked: Object.keys(FACTORS) };
+const tracked = () => Object.keys(FACTORS).filter(f => P().tracked.includes(f));
+
+/* Helpers */
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const pad = n => String(n).padStart(2, '0');
+const local = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+const now = () => local(new Date()), today = () => day(now());
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const asDate = s => { const [y, m, d] = day(s).split('-').map(Number); return new Date(y, m - 1, d); };
+const daysBetween = (a, b) => Math.round((asDate(b) - asDate(a)) / 864e5);
+const shift = (s, n) => { const d = asDate(s); d.setDate(d.getDate() + n); return day(local(d)); };
+const fmtDay = s => asDate(s).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+const fmtAt = e => FACTORS[e.f] && FACTORS[e.f].dateOnly ? `Started ${fmtDay(e.at)}` : `${fmtDay(e.at)}, ${new Date(e.at).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}`;
+const COLORS = { green: '#2f8f62', yellow: '#d18f12', red: '#c62840', none: '#b08a9c', note: '#8d6bc9' };
+const LABEL = { green: 'Normal', yellow: 'Attention', red: 'Urgent', none: 'Recorded', note: 'Watch' };
+/* Each level has its own shape, so colour is never the only signal. */
+const shape = (lv, x, y, r, extra = '') => { const c = COLORS[lv];
+  return lv === 'yellow' ? `<path d="M${x} ${y - r * 1.2}L${x + r * 1.2} ${y + r}H${x - r * 1.2}Z" fill="${c}" ${extra}/>`
+    : lv === 'red' ? `<path d="M${x} ${y - r * 1.35}L${x + r * 1.35} ${y}L${x} ${y + r * 1.35}L${x - r * 1.35} ${y}Z" fill="${c}" ${extra}/>`
+    : `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}" ${extra}/>`; };
+const dot = (lv, white) => `<svg class="dot" viewBox="0 0 14 14" aria-hidden="true">${white ? shape(lv, 7, 7, 5).replace(COLORS[lv], '#fff') : shape(lv, 7, 7, 5)}</svg>`;
+const badge = (lv, t) => `<span class="badge lv-${lv}">${dot(lv)}${esc(t || LABEL[lv])}</span>`;
+const X = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg>';
+
+const glu = mg => P().glucoseUnit === 'mmol/L' ? r1(mg / CONFIG.glucose.perMmol) : Math.round(mg);
+const wat = l => P().waterUnit === 'mL' ? Math.round(l * 1000) : Math.round(l * 100) / 100;
+const unitOf = f => f === 'glucose' ? P().glucoseUnit || 'mg/dL' : f === 'water' ? P().waterUnit || 'L' : FACTORS[f].short;
+const conv = (f, v) => f === 'glucose' ? glu(v) : f === 'water' ? wat(v) : v;
+function valueText(e) {
+  if (e.f === 'symptoms') return e.sym.map(k => SYMPTOMS[k].t).join(', ');
+  if (e.f === 'bp') return `${e.v}/${e.v2} mmHg`;
+  const u = FACTORS[e.f].short;
+  return (e.f === 'energy' || e.f === 'pain') ? `${e.v} ${u}` : `${e.raw ?? e.v} ${e.unit || u}`;
+}
+const nameOf = e => e.f === 'symptoms' ? 'Reported symptoms' : e.f === 'glucose' ? (e.ctx.fasting ? 'Fasting blood glucose' : 'Blood glucose (not fasting)') : FACTORS[e.f].name;
+
+/* =====================================================================
+   5. ROUTINES: PCOS, hypothyroid, hyperthyroid and general all differ
+   ===================================================================== */
+const SLOTS = ['Morning', 'Afternoon', 'Evening', 'Night'];
+const ROUTINE_ITEMS = [ // [id, slot, text, conditions, test]
+  ['med', 0, 'Take prescribed medication, if applicable', 'pcos hyper general', p => p.meds !== false],
+  ['medHypo', 0, 'Take thyroid medication as prescribed, if applicable', 'hypo', p => p.meds !== false],
+  ['bfPcos', 0, 'Eat a protein-rich, fibre-rich breakfast', 'pcos'],
+  ['bfHypo', 0, 'Eat a balanced, fibre-rich breakfast', 'hypo'],
+  ['hrHyper', 0, 'Check your resting heart rate before getting busy', 'hyper'],
+  ['bfHyper', 0, 'Eat a filling breakfast with protein and calcium-rich food', 'hyper'],
+  ['bfGen', 0, 'Eat a balanced breakfast', 'general'],
+  ['lunch', 1, 'Eat a balanced meal with protein, vegetables and complex carbohydrates', 'pcos hypo hyper general'],
+  ['walk', 1, 'Take a short walk after eating', 'pcos hypo general'],
+  ['caffeine', 1, 'Notice whether caffeine affects your heartbeat or nerves', 'hyper'],
+  ['water', 1, 'Meet your hydration goal', 'pcos hypo hyper general'],
+  ['energyHypo', 1, 'Record your energy level', 'hypo'],
+  ['cool', 1, 'Take a rest break somewhere cool', 'hyper'],
+  ['move', 2, 'Complete moderate physical activity', 'pcos general'],
+  ['moveHypo', 2, 'Do gentle to moderate activity that suits your energy today', 'hypo'],
+  ['moveHyper', 2, 'Do gentle movement at a level your care team is happy with', 'hyper'],
+  ['strength', 2, 'Strength training (scheduled for today)', 'pcos hypo general', p => (p.strength || []).includes(new Date().getDay())],
+  ['dinner', 2, 'Eat a balanced dinner', 'pcos hypo hyper general'],
+  ['stress', 3, 'Practise stress management, such as slow breathing or stretching', 'pcos hyper hypo general'],
+  ['schedule', 3, 'Keep a consistent sleep schedule', 'pcos hypo hyper general'],
+  ['sleep', 3, '', 'pcos hypo hyper general']
+];
+const CONDS = { pcos: 'PCOS', hypo: 'Hypothyroidism', hyper: 'Hyperthyroidism', general: 'General women’s health' };
+function routine() {
+  const p = P(), cs = p.conditions.length ? p.conditions : ['general'], off = p.hiddenTasks || [];
+  let items = ROUTINE_ITEMS.filter(i => i[3].split(' ').some(c => cs.includes(c)) && (!i[4] || i[4](p)));
+  // With several conditions, keep one breakfast and one activity line: the first match wins.
+  const seen = new Set();
+  items = items.filter(i => { const g = /^(bf|move|med)/.exec(i[0]); if (!g) return true; if (seen.has(g[0])) return false; seen.add(g[0]); return true; });
+  const ref = refFor('sleep', p, now());
+  items = items.map(i => ({ id: i[0], slot: i[1], text: i[0] === 'sleep' ? (ref.lo ? `Aim for ${ref.hi ? ref.lo + '–' + ref.hi : ref.lo === 7 ? '7–9' : ref.lo + '+'} hours of sleep` : 'Aim for enough sleep for your age') : i[2] }));
+  return [...items, ...(p.customTasks || [])].filter(i => !off.includes(i.id));
+}
+let editList = false;
+/* Icons */
+const ICON = {
+  brain: '<path d="M12 5C9 2 5 4 5 8c-3 1-3 6 0 7 0 4 4 6 7 4M12 5c3-3 7-1 7 3 3 1 3 6 0 7 0 4-4 6-7 4M12 5v14M8.500 9q2 1 1 3M15.500 9q-2 1-1 3"/>',
+  heart: '<path d="M12 20C4 15 2 10 4 6.500 6 3 11 4 12 8c1-4 6-5 8-1.500 2 3.500 0 8.500-8 13.500Z"/><path d="M4 12h4l2-3 3 6 2-3h5"/>',
+  pancreas: '<path d="M12 3s6 6.500 6 11a6 6 0 0 1-12 0c0-4.500 6-11 6-11Z"/><path d="M9.500 14h5M12 11.500v5"/>',
+  hydration: '<path d="M6 4h12l-1.500 16h-9Z"/><path d="M6.700 11q2.600-2 5.300 0t5.300 0"/>',
+  repro: '<path d="M9 8c-2-3-6-3-6 0M15 8c2-3 6-3 6 0M9 8q3-2 6 0c1 4-2 5-2 8v4h-2v-4c0-3-3-4-2-8Z"/><circle cx="3.500" cy="10.500" r="1.500"/><circle cx="20.500" cy="10.500" r="1.500"/>',
+  body: '<circle cx="12" cy="5" r="2.500"/><path d="M12 8v6M6 10q6-3 12 0M12 14l-3 7M12 14l3 7"/>',
+  go: '<path d="M9 5l7 7-7 7"/>', list: '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 3h6v3H9ZM9 13l2 2 4-4"/>',
+  sleep: '<path d="M20 14A8 8 0 1 1 10 4a7 7 0 0 0 10 10Z"/>', cycle: '<rect x="4" y="5" width="16" height="16" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/><circle cx="12" cy="15.500" r="1.500"/>',
+  bp: '<path d="M4 17a9 9 0 1 1 16 0M12 14l4-5"/>', energy: '<path d="M13 3L5 14h6l-1 7 8-11h-6Z"/>', temp: '<path d="M10 13V5a2 2 0 0 1 4 0v8a4 4 0 1 1-4 0ZM12 9v7"/>',
+  s0: '<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.600 5.600L7 7M17 17l1.400 1.400M5.600 18.400L7 17M17 7l1.400-1.400"/>', s1: '<circle cx="12" cy="12" r="5"/>', s2: '<path d="M3 18h18M6 14a6 6 0 0 1 12 0M12 4v2"/>'
+};
+ICON.s3 = ICON.sleep; ICON.hr = ICON.heart; ICON.glucose = ICON.pancreas; ICON.water = ICON.hydration; ICON.period = ICON.cycle; ICON.pain = ICON.repro; ICON.bbt = ICON.temp;
+const ic = (n, cls = '') => `<svg class="ic ${cls}" viewBox="0 0 24 24" aria-hidden="true">${ICON[n]}</svg>`;
+
+function renderChecklist() {
+  const items = routine(), done = state.checks[today()] || {}, n = items.filter(i => done[i.id]).length, pct = items.length ? n / items.length * 100 : 0;
+  $('#checklist').innerHTML = `<div class="chead">${ic('list')}<h2>Daily routine</h2><button class="btn" data-act="editList">${editList ? 'Done' : 'Edit'}</button></div><div class="slots">` +
+    SLOTS.map((s, i) => { const l = items.filter(x => x.slot === i); return l.length ? `<div class="slot"><h3 style="--c:${['#c07f0a','#c43a70','#cf6238','#7c5bc0'][i]}">${ic('s' + i)}${s}<em>${l.filter(x => done[x.id]).length}/${l.length}</em></h3>${l.map(x => `<div class="task"><label><input type="checkbox" id="t-${esc(x.id)}" data-task="${esc(x.id)}" ${done[x.id] ? 'checked' : ''}><span>${esc(x.text)}</span></label>${editList ? `<button data-rm="${esc(x.id)}" aria-label="Remove ${esc(x.text)}">Remove</button>` : ''}</div>`).join('')}</div>` : ''; }).join('') + '</div>' +
+    (editList ? `<form id="addTask" class="fields" style="margin:8px 0"><label class="f"><span>Add your own step</span><input id="newTask" maxlength="90" required></label><label class="f"><span>Time of day</span><select id="newSlot">${SLOTS.map((s, i) => `<option value="${i}">${s}</option>`).join('')}</select></label><div class="row f full"><button class="btn main">Add step</button>${(P().hiddenTasks || []).length ? '<button type="button" class="link" data-act="restoreTasks">Restore removed steps</button>' : ''}</div></form>` : '') +
+    `<p class="hint">${n} of ${items.length} done today</p><div class="prog"><i style="width:${pct}%"></i></div>`;
+}
+
+/* =====================================================================
+   6. BODY MAP
+   ===================================================================== */
+const REGIONS = {
+  brain:  { name: 'Brain', c: '#7c5bc0', f: ['sleep'] },
+  heart:  { name: 'Heart', c: '#d3405c', f: ['hr','bp'] },
+  pancreas:{ name: 'Pancreas', c: '#b9740d', f: ['glucose'] },
+  hydration:{ name: 'Hydration', c: '#2f7fb5', f: ['water'] },
+  repro:  { name: 'Reproductive system', c: '#c43a70', f: ['cycle','period','pain'] },
+  body:   { name: 'Whole body', c: '#c25a38', f: ['energy','bbt'] }
+};
+const SHORT = { sleep: 'Sleep', hr: 'Heart rate', bp: 'Blood pressure', glucose: 'Glucose', water: 'Water', cycle: 'Cycle length', period: 'Period', pain: 'Cramps', energy: 'Energy', bbt: 'Basal temp.' };
+const regionOf = f => Object.keys(REGIONS).find(k => REGIONS[k].f.includes(f));
+const shown = k => REGIONS[k].f.some(f => tracked().includes(f));
+/* Latest value for the cards. Water shows the whole day's total, not just the last drink. */
+const latestText = (f, h) => { const e = h.latest[f]; if (!e) return ''; if (f !== 'water') return valueText(e); return `${wat(h.by.water.filter(x => !!x.sample === !!e.sample && day(x.at) === day(e.at)).reduce((s, x) => s + x.v, 0))} ${unitOf('water')}`; };
+function ago(e) {
+  if (FACTORS[e.f].dateOnly) return fmtDay(e.at);
+  const m = Math.max(0, (Date.now() - new Date(e.at)) / 6e4); return m < 2 ? 'Just now' : m < 60 ? `${Math.floor(m)} min ago` : m < 1440 ? `${Math.floor(m / 60)} h ago` : `${Math.floor(m / 1440)} d ago`;
+}
+function drawFigure() {
+  // Half outlines as distances from the centre line, mirrored to make a symmetrical figure.
+  const cx = 380;
+  const mirror = (start, segs) => {
+    const pt = (p, s) => `${cx + s * p[0]} ${p[1]}`;
+    let d = `M${pt(start, 1)}` + segs.map(q => `C${pt(q[0], 1)} ${pt(q[1], 1)} ${pt(q[2], 1)}`).join('');
+    d += `L${pt(segs[segs.length - 1][2], -1)}`;
+    for (let i = segs.length - 1; i >= 0; i--) d += `C${pt(segs[i][1], -1)} ${pt(segs[i][0], -1)} ${pt(i ? segs[i - 1][2] : start, -1)}`;
+    return d + 'Z';
+  };
+  const body = mirror([15, 98], [
+    [[15,118],[13,130],[20,137]], [[28,144],[48,146],[64,152]], [[79,157],[85,170],[86,186]], [[88,215],[91,240],[94,262]],
+    [[99,290],[107,318],[112,344]], [[118,356],[122,372],[120,388]], [[119,400],[113,410],[108,405]], [[103,398],[104,384],[101,372]],
+    [[99,362],[100,356],[98,348]], [[90,322],[81,296],[77,268]], [[73,244],[69,222],[65,204]], [[66,218],[63,234],[57,248]],
+    [[51,264],[45,276],[45,292]], [[46,318],[67,338],[71,372]], [[74,412],[62,458],[54,502]], [[51,522],[58,546],[54,576]],
+    [[50,610],[40,640],[38,662]], [[39,674],[50,686],[48,696]], [[45,702],[24,702],[20,696]], [[18,686],[23,674],[22,662]],
+    [[20,630],[12,602],[16,562]], [[20,536],[14,520],[14,500]], [[13,460],[7,420],[2,398]] ]);
+  const suit = mirror([24, 184], [
+    [[34,176],[36,160],[36,146]], [[40,146],[44,147],[48,148]], [[48,178],[56,196],[65,206]], [[66,218],[63,234],[57,248]],
+    [[51,264],[45,276],[45,292]], [[46,318],[67,338],[71,372]], [[73,392],[72,410],[70,424]], [[48,432],[26,432],[8,428]], [[7,416],[5,406],[2,398]] ]);
+  const seg = (id, label, halo, art) => shown(id) ? `<g class="organ" data-region="${id}" role="button" tabindex="0" aria-label="${label}">${halo}${art}</g>` : '';
+  let scan = ''; for (let y = 160; y < 690; y += 13) scan += `M255 ${y}H505`;
+  $('#figure').innerHTML = `<defs>
+      <linearGradient id="skin" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#ffc9d3"/><stop offset="1" stop-color="#f5a3bd"/></linearGradient>
+      <radialGradient id="aura"><stop offset="0" stop-color="#ff9dbf" stop-opacity=".42"/><stop offset="1" stop-color="#ff9dbf" stop-opacity="0"/></radialGradient>
+      <clipPath id="bc"><path d="${body}"/></clipPath></defs>
+    <ellipse cx="380" cy="350" rx="190" ry="350" fill="url(#aura)"/>
+    <path d="M380 20C334 20 326 58 332 90C336 116 330 136 320 150C334 158 344 154 350 148L410 148C416 154 426 158 440 150C430 136 424 116 428 90C434 58 426 20 380 20Z" fill="#8d4b62" fill-opacity="1" stroke="#74394f" stroke-width="2"/>
+    <g class="organ" data-region="body" role="button" tabindex="0" aria-label="Whole body: energy and temperature"><path class="skin" d="${body}" fill="url(#skin)" fill-opacity=".8" stroke="#d4688f" stroke-width="2.500"/></g>
+    <g pointer-events="none"><path d="${scan}" clip-path="url(#bc)" stroke="#d4688f" stroke-opacity=".16"/><path d="${suit}" fill="#d9709c" fill-opacity=".3" stroke="#b84c7c" stroke-opacity=".6" stroke-width="1.500"/>
+    <path d="M380 30C353 30 347 52 349 74C351 98 366 116 380 116C394 116 409 98 411 74C413 52 407 30 380 30Z" fill="#ffdbe0" stroke="#d4688f" stroke-width="2.500"/>
+    <path d="M361 82q6 4 11 0M388 82q6 4 11 0M373 101q7 5 14 0" fill="none" stroke="#d4688f" stroke-width="2" stroke-linecap="round"/>
+    <path d="M373 172C356 172 341 200 340 232C340 246 366 244 373 234ZM387 172C404 172 419 200 420 232C420 246 394 244 387 234Z" fill="#fff" fill-opacity=".1" stroke="#fff" stroke-opacity=".35" stroke-width="1.500"/></g>` +
+    seg('brain', 'Brain: sleep', '<ellipse class="halo" cx="380" cy="51" rx="35" ry="25"/>', '<path d="M380 34C362 29 351 41 354 52C352 63 365 68 380 64C395 68 408 63 406 52C409 41 398 29 380 34Z" fill="#8f6fd6" stroke="#5f42a3" stroke-width="2"/><path d="M380 34V64M366 40q-6 4 0 9t-3 9M394 40q6 4 0 9t3 9" fill="none" stroke="#d9c6ff" stroke-width="1.800" stroke-linecap="round"/>') +
+    seg('heart', 'Heart: heart rate and blood pressure', '<circle class="halo" cx="391" cy="212" r="27"/>', '<path d="M390 233C371 221 366 208 372 199C378 192 387 195 390 202C394 195 404 195 408 202C412 213 404 225 390 233Z" fill="#e0445f" stroke="#ffb3c0" stroke-width="2"/>') +
+    seg('pancreas', 'Pancreas: blood glucose', '<ellipse class="halo" cx="386" cy="276" rx="36" ry="17"/>', '<path d="M356 281C354 269 367 267 377 271C390 276 402 263 415 268C420 273 411 280 400 282C388 285 380 284 372 289C364 293 358 289 356 281Z" fill="#e0962c" stroke="#ffdf9e" stroke-width="2"/>') +
+    seg('hydration', 'Kidneys: water intake', '<ellipse class="halo" cx="380" cy="314" rx="38" ry="19"/>', '<g fill="#3f94cc" stroke="#b8e4ff" stroke-width="2"><path d="M359 299C349 299 346 310 349 318C352 328 364 328 364 319C364 314 359 314 361 309C364 304 365 299 359 299Z"/><path d="M401 299C411 299 414 310 411 318C408 328 396 328 396 319C396 314 401 314 399 309C396 304 395 299 401 299Z"/></g>') +
+    seg('repro', 'Reproductive system: cycle, period and pain', '<ellipse class="halo" cx="380" cy="365" rx="47" ry="27"/>', '<path d="M371 352C364 345 352 343 346 352M389 352C396 345 408 343 414 352" fill="none" stroke="#ffb0d2" stroke-width="4" stroke-linecap="round"/><path d="M368 349C374 345 386 345 392 349C394 360 386 368 385 375V386H375V375C374 368 366 360 368 349Z" fill="#d94f8c" stroke="#ffb0d2" stroke-width="2"/><g fill="#d94f8c" stroke="#ffb0d2" stroke-width="2"><ellipse cx="345" cy="360" rx="7" ry="6"/><ellipse cx="415" cy="360" rx="7" ry="6"/></g>');
+}
+function renderMap(h) {
+  $('#cards').innerHTML = Object.keys(REGIONS).filter(shown).map(k => `<button class="call" data-region="${k}" style="--c:${REGIONS[k].c}">${ic(k)}<span><b>${REGIONS[k].name}</b>${REGIONS[k].f.filter(f => tracked().includes(f)).map(f => {
+    const e = h.latest[f]; return `<span class="v">${e ? dot(h.results.get(e.id).level) : ''}<span>${SHORT[f]}: ${e ? `<strong>${esc(latestText(f, h))}</strong>` : '<span class="muted">no data yet</span>'}</span></span>`; }).join('')}</span>${ic('go', 'go')}</button>`).join('');
+  $('#tiles').innerHTML = ['cycle','hr','bp','glucose','sleep','energy','water','bbt','pain','period'].filter(f => tracked().includes(f)).slice(0, 5).map(f => { const e = h.latest[f], lv = e ? h.results.get(e.id).level : '';
+    return `<button class="tile t-${lv}" data-region="${regionOf(f)}" data-f="${f}" style="--c:${REGIONS[regionOf(f)].c}">${ic(f)}<span><span class="n">${SHORT[f]}</span><span class="val">${e ? esc(latestText(f, h)) : '–'}</span><span class="n">${e ? `${dot(lv)} ${esc(ago(e))}` : 'No data yet'}</span></span></button>`; }).join('');
+}
+const heat = k => $$('#stage [data-region]').forEach(n => n.classList.toggle('hot', !!k && n.dataset.region === k));
+
+/* =====================================================================
+   7. CHARTS: plain SVG, redrawn from the saved entries every time
+   ===================================================================== */
+let view = { y: new Date().getFullYear(), m: new Date().getMonth() };
+const monthName = () => new Date(view.y, view.m, 1).toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
+function ticks(lo, hi, n) {
+  const raw = (hi - lo) / n, mag = 10 ** Math.floor(Math.log10(raw)), step = [1, 2, 2.5, 5, 10].map(k => k * mag).find(k => k >= raw), a = [];
+  for (let v = Math.ceil(lo / step - 1e-9) * step; v <= hi + step * 1e-6; v += step) a.push(+v.toFixed(4));
+  return a;
+}
+function chartData(f, h) {
+  const all = h.by[f] || [], ym = `${view.y}-${pad(view.m + 1)}`;
+  const lv = e => h.results.get(e.id).level;
+  if (FACTORS[f].chart === 'bars') return all.filter(e => e.at.slice(0, 7) <= ym).slice(-12).map(e => ({ v: e.v, lv: lv(e), tip: `<b>${esc(valueText(e))}</b><br>${esc(fmtAt(e))}`, lab: asDate(e.at).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) }));
+  const inM = all.filter(e => e.at.slice(0, 7) === ym && !(e.sample && f === 'water' && all.some(x => !x.sample && day(x.at) === day(e.at))));
+  if (FACTORS[f].chart === 'daily') return dayTotals(inM).map(([d, v]) => ({ x: +d.slice(8), v: wat(v), lv: ['red','yellow','green'].find(l => inM.some(e => day(e.at) === d && lv(e) === l)) || 'none', tip: `<b>${wat(v)} ${unitOf('water')} in total</b><br>${esc(fmtDay(d))}` }));
+  return inM.map(e => ({ x: +e.at.slice(8, 10) + (+e.at.slice(11, 13) + +e.at.slice(14, 16) / 60) / 24, v: conv(f, e.v), v2: e.v2, lv: lv(e), tip: `<b>${esc(valueText(e))}</b>${f === 'glucose' && !e.ctx.fasting ? ' (not fasting)' : ''}<br>${esc(fmtAt(e))}` }));
+}
+function drawChart(box, f, h, big) {
+  const pts = chartData(f, h), F = FACTORS[f], bars = F.chart !== 'line', byEntry = F.chart === 'bars';
+  if (!pts.length) { box.innerHTML = `<div class="empty">${byEntry ? 'No entries yet.' : `No readings in ${esc(monthName())}.`}<br>${byEntry ? 'Your history appears here once you record one.' : 'Your chart appears here once you record one.'}</div>`; return; }
+  const W = Math.max(box.clientWidth, 240), H = big ? 225 : 180, L = 42, R = f === 'bp' ? 66 : 12, T = 24, B = 26, ref = refFor(f, P(), now());
+  const rl = ref.lo != null ? conv(f, ref.lo) : null, rh = ref.hi != null ? conv(f, ref.hi) : null, line = ref.line ? conv(f, ref.line) : null;
+  const vals = pts.flatMap(p => p.v2 != null ? [p.v, p.v2] : [p.v]).concat([rl, rh, line].filter(v => v != null));
+  let lo = Math.min(...vals), hi = Math.max(...vals);
+  if (f === 'energy') { lo = 1; hi = 5; } else if (f === 'pain') { lo = 0; hi = 10; } else if (bars) { lo = 0; hi *= 1.1; } else { const g = Math.max((hi - lo) * .15, f === 'bbt' ? .3 : 1); lo -= g; hi += g; if (f === 'sleep') { lo = Math.max(0, lo); hi = Math.min(24, hi); } }
+  const n = new Date(view.y, view.m + 1, 0).getDate();
+  const x = byEntry ? i => L + (i + .5) * (W - L - R) / pts.length : d => L + (d - (bars ? .5 : 1)) / n * (W - L - R), y = v => T + (hi - v) / (hi - lo) * (H - T - B);
+  const px = p => byEntry ? x(pts.indexOf(p)) : x(p.x), cut = v => Math.max(T, Math.min(H - B, y(v)));
+  let s = `<text x="${L - 34}" y="13">${esc(unitOf(f) === '°C' ? '°C' : f === 'energy' || f === 'pain' ? 'Score' : unitOf(f))}</text>`;
+  if (rl != null && !bars || (rl != null && byEntry)) { const top = cut(rh ?? hi), bot = cut(rl); s += `<rect x="${L}" y="${top}" width="${W - L - R}" height="${Math.max(0, bot - top)}" fill="#cbeedb"/>`; }
+  for (const t of ticks(lo, hi, big ? 5 : 4)) s += `<line x1="${L}" x2="${W - R}" y1="${y(t)}" y2="${y(t)}" stroke="#f0cad8" ${rl != null ? 'stroke-opacity=".8"' : ''}/><text x="${L - 7}" y="${y(t) + 4}" text-anchor="end">${t}</text>`;
+  if (byEntry) { const every = Math.ceil(pts.length / Math.floor((W - L - R) / 52)); pts.forEach((p, i) => { if ((pts.length - 1 - i) % every === 0) s += `<text x="${x(i)}" y="${H - 6}" text-anchor="middle">${esc(p.lab)}</text>`; }); }
+  else for (const d of [1, 8, 15, 22, 29].filter(d => d <= n)) s += `<text x="${x(bars ? d : d + .5)}" y="${H - 6}" text-anchor="middle">${d}</text>`;
+  if (line != null) s += `<line x1="${L}" x2="${W - R}" y1="${y(line)}" y2="${y(line)}" stroke="#2f8f62" stroke-width="2" stroke-dasharray="5 4"/>`;
+  if (bars) {
+    const w = Math.max(4, Math.min(30, (W - L - R) / (byEntry ? pts.length : n) - 3));
+    for (const p of pts) { const X0 = px(p) - w / 2, Y = y(p.v), r = Math.min(4, w / 2, (H - B - Y) / 2); s += `<path d="M${X0} ${H - B}V${Y + r}q0 ${-r} ${r} ${-r}H${X0 + w - r}q${r} 0 ${r} ${r}V${H - B}Z" fill="${f === 'water' ? '#4f9cc9' : '#de7fa5'}"/>`; if (p.lv === 'yellow' || p.lv === 'red') s += shape(p.lv, px(p), Y - 9, 5); }
+  } else {
+    const path = k => pts.map((p, i) => `${i ? 'L' : 'M'}${px(p).toFixed(1)} ${y(p[k]).toFixed(1)}`).join('');
+    s += `<path d="${path('v')}" fill="none" stroke="#c43a70" stroke-width="2" stroke-linejoin="round"/>`;
+    if (f === 'bp') { const e = pts[pts.length - 1]; s += `<path d="${path('v2')}" fill="none" stroke="#2f7fb5" stroke-width="2" stroke-linejoin="round"/>` + pts.map(p => `<circle cx="${px(p)}" cy="${y(p.v2)}" r="3.5" fill="#2f7fb5" stroke="#fff6fa" stroke-width="1.5"/>`).join('') + `<text x="${W - R + 6}" y="${y(e.v) + 4}">Systolic</text><text x="${W - R + 6}" y="${y(e.v2) + 4}">Diastolic</text>`; }
+    s += pts.map(p => shape(p.lv, r1(px(p)), r1(y(p.v)), 5, 'stroke="#fff6fa" stroke-width="2" paint-order="stroke"')).join('');
+  }
+  s += `<line class="cross" y1="${T}" y2="${H - B}" stroke="#4a1f35" stroke-opacity=".35" visibility="hidden"/>`;
+  box.innerHTML = `<svg height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(F.name)} chart with ${pts.length} point${pts.length > 1 ? 's' : ''}. Values are listed in the health log.">${s}</svg><div class="tip" hidden></div>` + (big ? `<div class="key">${rl != null && f !== 'water' ? `<span><i class="sw"></i>Reference range${f === 'bp' ? ' (systolic)' : f === 'glucose' ? ' (fasting)' : ''}</span>` : ''}${line != null ? '<span><i class="ln" style="background:#2f8f62"></i>Your target</span>' : ''}${bars ? '' : `<span>${dot('green')}In range</span><span>${dot('none')}Recorded</span>`}<span>${dot('yellow')}Attention</span><span>${dot('red')}Urgent</span></div>` : '');
+  const svg = box.firstChild, tip = box.querySelector('.tip'), cr = svg.querySelector('.cross');
+  const hide = () => { tip.hidden = true; cr.setAttribute('visibility', 'hidden'); };
+  svg.onpointermove = svg.onpointerdown = ev => {
+    const mx = ev.clientX - svg.getBoundingClientRect().left, p = pts.reduce((a, b) => Math.abs(px(b) - mx) < Math.abs(px(a) - mx) ? b : a);
+    tip.innerHTML = p.tip; tip.hidden = false; const half = tip.offsetWidth / 2;
+    tip.style.left = Math.max(half, Math.min(W - half, px(p))) + 'px'; tip.style.top = Math.max(tip.offsetHeight, y(p.v) - 14) + 'px';
+    cr.setAttribute('x1', px(p)); cr.setAttribute('x2', px(p)); cr.setAttribute('visibility', 'visible');
+  };
+  svg.onpointerleave = hide;
+}
+const monthNav = () => `<div class="month"><button class="icon" data-month="-1" aria-label="Previous month"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><strong class="mname"></strong><button class="icon" data-month="1" aria-label="Next month"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div>`;
+function renderCharts(h) {
+  $('#chartGrid').innerHTML = tracked().map(f => { const e = h.latest[f];
+    return `<div class="card cc"><div class="t"><div><h3>${esc(FACTORS[f].name)}</h3><p class="muted small">${e ? `Latest: ${esc(valueText(e))}` : 'No readings yet'}</p></div>${e ? badge(h.results.get(e.id).level) : ''}</div><div class="chart" data-f="${f}"></div></div>`; }).join('');
+  $$('#chartGrid .chart').forEach(b => drawChart(b, b.dataset.f, h));
+  $$('.mname').forEach(m => m.textContent = monthName());
+}
+
+/* =====================================================================
+   8. ENTRY FORM: one form, used in the panel, the record section and edit
+   ===================================================================== */
+function formHTML(f, id, e) {
+  const c = e ? e.ctx || {} : {}, has = k => e && (e.sym || []).includes(k), v = (x, d = '') => esc(e ? x ?? d : d), F = FACTORS[f];
+  const num = (n, label, val, step, extra = '') => `<label class="f ${extra}"><span>${label}</span><input id="${id}-${n}" name="${n}" type="number" inputmode="decimal" step="${step}" value="${val}" required></label>`;
+  const unit = (n, label, val, opts, sel) => `<label class="f"><span>${label}</span><span class="join" style="margin:0;font-weight:400"><input id="${id}-${n}" name="${n}" type="number" inputmode="decimal" step="any" value="${val}" required aria-label="${label}"><select id="${id}-unit" name="unit" aria-label="Unit">${opts.map(o => `<option ${o === sel ? 'selected' : ''}>${o}</option>`).join('')}</select></span></label>`;
+  const box = (n, label, on) => `<label><input type="checkbox" id="${id}-${n}" name="${n}" ${on ? 'checked' : ''}><span>${label}</span></label>`;
+  const scale = (a, b, legend, hint) => `<fieldset class="f full"><legend>${legend}</legend><div class="scale">${Array.from({ length: b - a + 1 }, (_, i) => a + i).map(n => `<label><input type="radio" name="v" value="${n}" ${e && e.v === n ? 'checked' : ''}><span>${n}</span></label>`).join('')}</div><p class="hint" style="margin-top:5px">${hint}</p></fieldset>`;
+  let m = '';
+  if (f === 'bp') m = num('v', 'Systolic (mmHg)', v(e?.v), 1) + num('v2', 'Diastolic (mmHg)', v(e?.v2), 1);
+  if (f === 'hr') m = num('v', 'Beats per minute', v(e?.v), 1);
+  if (f === 'sleep') m = num('v', 'Hours slept', v(e?.v), 'any');
+  if (f === 'bbt') m = num('v', 'Temperature (°C)', v(e?.v), 0.01);
+  if (f === 'glucose') m = unit('v', 'Glucose', v(e?.raw), ['mg/dL', 'mmol/L'], e ? e.unit : unitOf(f));
+  if (f === 'water') m = unit('v', 'Amount', v(e?.raw), ['L', 'mL'], e ? e.unit : unitOf(f));
+  if (f === 'energy') m = scale(1, 5, 'Energy level', '1 very low, 2 low, 3 moderate, 4 good, 5 very good');
+  if (f === 'pain') m = scale(0, 10, 'Pain level', '0 no pain, 1–3 mild, 4–6 moderate, 7–10 severe');
+  if (f === 'cycle') { const last = (health.by.cycle || []).slice(-1)[0]; const prev = e ? c.prev : last ? day(last.at) : '';
+    m = `<label class="f"><span>First day of previous period</span><input type="date" id="${id}-prev" name="prev" value="${prev}" max="${today()}" required></label><label class="f"><span>First day of latest period</span><input type="date" id="${id}-date" name="date" value="${e ? day(e.at) : ''}" max="${today()}" required></label><label class="f"><span>Cycle length (days)</span><input type="number" id="${id}-v" name="v" step="1" value="${v(e?.v)}" required></label><p class="hint f" style="align-self:end">Worked out from your dates.</p>`; }
+  if (f === 'period') m = `<label class="f"><span>First day of period</span><input type="date" id="${id}-date" name="date" value="${e ? day(e.at) : ''}" max="${today()}" required></label>` + num('v', 'Bleeding lasted (days)', v(e?.v), 1) +
+    `<label class="f full"><span>Heaviest bleeding</span><select id="${id}-flow" name="flow">${[['light','Light'],['medium','Moderate'],['heavy','Heavy'],['soaking','Soaking about 1 pad or tampon an hour for more than 2 hours']].map(([k, t]) => `<option value="${k}" ${(c.flow || 'medium') === k ? 'selected' : ''}>${t}</option>`).join('')}</select></label>`;
+  if (!F.dateOnly) m += `<label class="f${f === 'bp' || f === 'energy' || f === 'pain' ? ' full' : ''}"><span>Date and time</span><input type="datetime-local" id="${id}-at" name="at" value="${e ? e.at : now()}" required></label>`;
+  let q = '';
+  if (f === 'glucose') q = box('fasting', 'I was fasting (no food for at least 8 hours)', e ? c.fasting : true) + (P().diabetes ? box('ketones', 'My ketones are high according to my clinical plan', c.ketones) : '');
+  if (f === 'hr') q = box('resting', 'I had been resting for at least 5 minutes', e ? c.resting !== false : true);
+  if (f === 'bbt') q = box('waking', 'Taken on waking, before getting out of bed', e ? c.waking !== false : true);
+  if (['energy','pain','period'].includes(f)) q = box('interferes', 'This is getting in the way of school, work, sleep or daily activities', c.interferes);
+  const ate = f === 'glucose' ? `<label class="f full" data-ate ${!e || c.fasting ? 'hidden' : ''}><span>Hours since you last ate</span><input type="number" step="any" id="${id}-ate" name="ate" value="${esc(c.ate ?? '')}"></label>` : '';
+  const hints = { water: 'Each drink adds to that day’s total. Drink to suit your needs, not to exceed a target.', bbt: 'Measure at the same time each morning. A rise may be associated with ovulation but does not confirm it.', sleep: 'Use the date and time you woke up.' };
+  return `<form class="entryForm" data-f="${f}" data-id="${e ? e.id : ''}" id="${id}-form" novalidate><h3>${e ? 'Edit' : 'Record'} ${esc(F.name.toLowerCase())}</h3><p class="hint fhint" style="margin-bottom:12px">Reference: ${esc(refFor(f, P(), now()).text)}${hints[f] ? `. ${hints[f]}` : ''}</p>
+    <div class="fields">${m}${q ? `<div class="checks f full">${q}</div>` : ''}${ate}
+    <details class="more f full" ${e && (e.sym.length || e.note) ? 'open' : ''}><summary>Add symptoms or a note</summary><div class="checks">${F.sym.map(k => `<label><input type="checkbox" name="sym" id="${id}-s-${k}" value="${k}" ${has(k) ? 'checked' : ''}><span>${SYMPTOMS[k].t}</span></label>`).join('')}</div><label class="f" style="margin-top:12px"><span>Note</span><textarea id="${id}-note" name="note" maxlength="300">${v(e?.note)}</textarea></label></details></div>
+    <p class="err" role="alert"></p><div class="save"><button class="btn main">${e ? 'Save changes' : 'Save entry'}</button></div></form>`;
+}
+/* Reads and validates a form. Returns {entry} or {error}, so a bad value never reaches the rules. */
+function readForm(form) {
+  const f = form.dataset.f, el = n => form.elements[n], val = n => el(n) ? el(n).value.trim() : '', on = n => !!(el(n) && el(n).checked), old = state.entries.find(e => e.id === form.dataset.id);
+  const N = (s, [lo, hi], label, whole, tip = '') => { if (s === '') throw `Enter ${label}.`; const n = Number(s); if (!Number.isFinite(n)) throw `Enter ${label} as a number.`; if (n < lo || n > hi) throw `Check ${label}. It should be between ${lo} and ${hi}.${tip}`; if (whole && n % 1) throw `Enter ${label} as a whole number.`; return n; };
+  try {
+    const e = { id: old ? old.id : uid(), f, savedAt: new Date().toISOString(), ctx: {}, sym: [...form.querySelectorAll('[name=sym]:checked')].map(i => i.value), note: val('note') };
+    if (f === 'bp') { e.v = N(val('v'), LIMITS.sys, 'the systolic value', true); e.v2 = N(val('v2'), LIMITS.dia, 'the diastolic value', true); if (e.v2 >= e.v) throw 'The systolic (upper) number should be higher than the diastolic (lower) number. Check that they are not swapped.'; }
+    else if (f === 'glucose') { e.unit = val('unit'); const mm = e.unit === 'mmol/L'; e.raw = N(val('v'), mm ? LIMITS.mmol : LIMITS.mgdl, `glucose in ${e.unit}`, false, ` Did you mean ${mm ? 'mg/dL' : 'mmol/L'}?`); e.v = mm ? e.raw * CONFIG.glucose.perMmol : e.raw; e.ctx.fasting = on('fasting'); if (on('ketones')) e.ctx.ketones = true; if (!e.ctx.fasting) e.ctx.ate = N(val('ate'), [0, 48], 'the hours since you last ate'); }
+    else if (f === 'water') { e.unit = val('unit'); const ml = e.unit === 'mL'; e.raw = N(val('v'), LIMITS.litres.map(x => ml ? x * 1000 : x), `the amount in ${e.unit}`, false, ` Did you mean ${ml ? 'L' : 'mL'}?`); e.v = ml ? e.raw / 1000 : e.raw; }
+    else if (f === 'energy' || f === 'pain') { const r = form.querySelector('[name=v]:checked'); if (!r) throw 'Choose a score.'; e.v = +r.value; }
+    else e.v = N(val('v'), LIMITS[f], { hr: 'beats per minute', sleep: 'hours slept', bbt: 'the temperature in °C', cycle: 'the cycle length', period: 'the number of days' }[f], ['hr','cycle','period'].includes(f), f === 'bbt' ? ' Is your thermometer set to °F?' : '');
+    if (f === 'hr') e.ctx.resting = on('resting'); if (f === 'bbt') e.ctx.waking = on('waking'); if (on('interferes')) e.ctx.interferes = true;
+    if (f === 'period') e.ctx.flow = val('flow');
+    if (FACTORS[f].dateOnly) {
+      if (!val('date')) throw f === 'cycle' ? 'Enter the first day of your latest period.' : 'Enter the first day of your period.';
+      if (val('date') > today()) throw 'The date cannot be in the future.';
+      e.at = val('date') + 'T12:00';
+      if (f === 'cycle') { if (!val('prev')) throw 'Enter the first day of your previous period.'; e.ctx.prev = val('prev'); if (daysBetween(val('prev'), val('date')) !== e.v) throw 'The dates and the cycle length do not match. Check your dates.'; }
+      if (f === 'period' && shift(e.at, e.v - 1) > today()) throw 'That many days have not passed since your start date. Enter the days so far; you can edit this later.';
+      if (state.entries.some(x => x.f === f && x.id !== e.id && day(x.at) === day(e.at))) throw 'You already have an entry starting on that date. Edit it in your health log instead.';
+    } else {
+      const at = val('at'); if (!at) throw 'Enter the date and time.';
+      // The form may have been open for hours: stamp it now unless the time was changed.
+      e.at = !old && at === el('at').defaultValue ? now() : at.slice(0, 16);
+      if (e.at > now()) throw 'The date and time cannot be in the future.';
+    }
+    if (P().birthYear && ageAt(P(), e.at) < 0) throw 'That date is before your birth date.';
+    return { entry: e, old };
+  } catch (x) { if (typeof x === 'string') return { error: x }; throw x; }
+}
+function commit(e, old) {
+  // An edited entry keeps its "addressed" mark only if neither the values nor the symptoms changed.
+  if (old && old.resolvedAt && old.v === e.v && old.v2 === e.v2 && JSON.stringify([old.sym, old.ctx]) === JSON.stringify([e.sym, e.ctx])) e.resolvedAt = old.resolvedAt;
+  state.entries = state.entries.filter(x => x.id !== e.id).concat(e);
+  const ok = save(); render();
+  // A saved reading goes straight to its chart, on top of the body map.
+  if (!old && e.f !== 'symptoms') { openPanel(regionOf(e.f), e.f); $('#map').scrollIntoView({ block: 'nearest' }); }
+  const r = health.results.get(e.id);
+  if (r.level === 'red' || r.level === 'yellow') showAlert(e);
+  else if (ok) toast(r.level, `${nameOf(e)}: ${valueText(e)}. ${r.why}`);
+}
+
+/* =====================================================================
+   9. CHART PANEL: opens on top of the body map
+   ===================================================================== */
+let open_ = null, opener = null;
+function openPanel(k, f) {
+  const fs = REGIONS[k].f.filter(x => tracked().includes(x)); open_ = { k, f: f && fs.includes(f) ? f : fs[0] };
+  $('#panel').innerHTML = `<div class="phead"><span style="color:${REGIONS[k].c};display:grid">${ic(k)}</span><h2 id="ptitle">${REGIONS[k].name}</h2><button class="icon" data-act="closePanel" aria-label="Close chart">${X}</button></div>
+    <div class="pbody">${fs.length > 1 ? `<div class="tabs">${fs.map(x => `<button class="chip" data-tab="${x}" aria-pressed="${x === open_.f}">${esc(FACTORS[x].name)}</button>`).join('')}</div>` : ''}
+    <div class="pinfo"><div class="row" id="pstat"></div>${FACTORS[open_.f].chart === 'bars' ? '<span class="hint">Last 12 entries</span>' : monthNav()}</div>
+    <div class="chart" id="pchart"></div><p class="hint" id="pgap"></p><div id="phist"></div></div>`;
+  $('#panel').hidden = false; $('#stage').inert = true; refreshPanel();
+}
+function refreshPanel() {
+  if (!open_) return; const f = open_.f, e = health.latest[f], list = (health.by[f] || []).slice().reverse();
+  $('#pstat').innerHTML = e ? `<strong style="font:600 21px var(--head)">${esc(latestText(f, health))}</strong>${badge(health.results.get(e.id).level, health.results.get(e.id).tag)}` : `<strong>${esc(FACTORS[f].name)}</strong>`;
+  drawChart($('#pchart'), f, health, true); $$('.mname').forEach(m => m.textContent = monthName());
+  const start = (f === 'cycle' || f === 'period') && [...(health.by.cycle || []), ...(health.by.period || [])].map(x => day(x.at)).sort().pop(), gap = start ? daysBetween(start, today()) : 0;
+  $('#pgap').textContent = gap > CONFIG.cycle.prompt ? `Your last recorded period began ${gap} days ago. If you have not had a period since, arrange a medical evaluation. If you have, add it.` : '';
+  $('#phist').hidden = !list.length; $('#phist').innerHTML = list.slice(0, 60).map(x => entryRow(x)).join('');
+}
+function closePanel() { open_ = null; $('#panel').hidden = true; $('#panel').innerHTML = ''; $('#stage').inert = false; if (opener) $(`#cards [data-region=${opener}]`)?.focus({ preventScroll: true }); opener = null; }
+
+/* =====================================================================
+   10. LOG, ALERT HISTORY, STATUS
+   ===================================================================== */
+function entryRow(e, name) {
+  const r = health.results.get(e.id), c = e.ctx || {};
+  const bits = [e.f === 'glucose' && (c.fasting ? 'Fasting' : `Not fasting, last ate ${c.ate} h before`), e.f === 'hr' && c.resting === false && 'Not at rest', e.f === 'bbt' && c.waking === false && 'Not on waking', e.f === 'period' && { light: 'Light', medium: 'Moderate', heavy: 'Heavy', soaking: 'Very heavy' }[c.flow] + ' bleeding', c.ketones && 'High ketones', c.interferes && 'Affecting daily life', e.sample && 'Sample', e.f !== 'symptoms' && e.sym.map(k => SYMPTOMS[k].t).join(', '), e.note].filter(Boolean);
+  return `<div class="entry"><div>${name ? `<b>${esc(nameOf(e))}</b><br>` : ''}<span class="big">${esc(valueText(e))}</span><br><span class="muted small">${esc(fmtAt(e))}</span>${bits.length ? `<br><span class="small">${esc(bits.join(' · '))}</span>` : ''}</div><div>${badge(r.level)}<div class="acts">${e.f === 'symptoms' ? '' : `<button class="link small" data-edit="${e.id}" aria-label="Edit ${esc(nameOf(e))} ${esc(fmtAt(e))}">Edit</button>`}<button class="link small" data-del="${e.id}" aria-label="Delete ${esc(nameOf(e))} ${esc(fmtAt(e))}">Delete</button></div></div></div>`;
+}
+let logF = '', logN = 25;
+function renderLog(h) {
+  $('#logFilter').innerHTML = `<option value="">All entries</option>${[...Object.keys(FACTORS).filter(f => h.by[f] || tracked().includes(f)).map(f => [f, FACTORS[f].name]), ['symptoms', 'Symptoms']].map(([k, t]) => `<option value="${k}" ${k === logF ? 'selected' : ''}>${esc(t)}</option>`).join('')}`;
+  const l = state.entries.filter(e => !logF || e.f === logF).sort((a, b) => a.at < b.at ? 1 : -1);
+  $('#logList').innerHTML = l.length ? l.slice(0, logN).map(e => entryRow(e, true)).join('') + (l.length > logN ? '<button class="link" data-act="moreLog">Show more</button>' : '') : '<div class="empty">Your entries will be listed here.</div>';
+}
+function renderAlerts(h) {
+  const l = state.entries.filter(e => ['red', 'yellow'].includes(h.results.get(e.id).level)).sort((a, b) => (h.active.includes(b) - h.active.includes(a)) || (a.at < b.at ? 1 : -1));
+  $('#alertList').innerHTML = l.length ? l.map(e => { const r = h.results.get(e.id), act = h.active.includes(e);
+    return `<div class="entry"><div>${badge(r.level, r.tag)} <strong class="small">${act ? 'Active' : e.resolvedAt ? `Marked addressed ${esc(fmtDay(local(new Date(e.resolvedAt))))}` : 'Past'}</strong><br><b>${esc(r.title)}</b><br><span class="small">${esc(nameOf(e))}: ${esc(valueText(e))} · ${esc(fmtAt(e))}</span></div><div class="acts"><button class="link small" data-alert="${e.id}">Details</button></div></div>`; }).join('') : '<div class="empty">No alerts have been triggered.</div>';
+}
+const STATUS = { green: ['Normal', 'No alerts from your entries'], yellow: ['Needs attention', ''], red: ['Medical emergency', 'Seek help now'], none: ['No readings yet', 'Add your first one'] };
+function statusText(h) {
+  let [a, b] = STATUS[h.overall];
+  if (h.overall === 'yellow') b = `${h.active.length} active alert${h.active.length > 1 ? 's' : ''}`;
+  if (h.overall === 'red' && !h.active.some(e => h.results.get(e.id).symptom)) { a = 'Urgent attention'; b = 'Seek assessment now'; }
+  if (h.overall === 'none' && Object.keys(h.latest).length) { a = 'Add more readings'; b = `${h.greens} of ${CONFIG.overall.minGreenFactors} in range so far`; }
+  return [a, b];
+}
+let health = computeHealth([], P(), new Date());
+const RING = { green: '<path d="M11 18l5 5 9-10"/>', yellow: '<path d="M18 10v10M18 25v.5"/>', red: '<path d="M18 9v11M18 25.500v.5"/>', none: '<path d="M12 18h12"/>' };
+function render() {
+  health = computeHealth(state.entries, P(), new Date()); const h = health, [a, b] = statusText(h);
+  $('#status').className = `lv-${h.overall}`; $('#status').title = b;
+  $('#status').innerHTML = `<svg viewBox="0 0 36 36" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="18" r="15" stroke-width="2"/>${RING[h.overall]}</svg><span>${a}</span>`;
+  $('#redBar').hidden = h.overall !== 'red'; $('#demoBar').hidden = !state.entries.some(e => e.sample);
+  $('#redBar strong').textContent = a === 'Urgent attention' ? 'An urgent alert is active.' : 'Emergency warning is active.';
+  const last = state.entries.map(e => e.savedAt).filter(Boolean).sort().pop();
+  $('#updated').textContent = `${P().name ? `Hello, ${P().name}. ` : ''}${last ? `Last saved ${new Date(last).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}` : 'Choose a health factor to add your first reading.'}`;
+  renderChecklist(); renderMap(h); renderLog(h); renderAlerts(h); if ($('#charts').open) renderCharts(h); refreshPanel();
+  $('#refs').innerHTML = Object.keys(FACTORS).map(f => `<div><strong>${esc(FACTORS[f].name)}</strong><br><span class="muted">${esc(refFor(f, P(), now()).text)}</span></div>`).join('');
+}
+function pickFactor(f) {
+  $('#factor').innerHTML = `<option value="">Select a factor</option>${tracked().map(x => `<option value="${x}" ${x === f ? 'selected' : ''}>${esc(FACTORS[x].name)}</option>`).join('')}`;
+  $('#mainForm').innerHTML = f ? formHTML(f, 'm') : '<div class="wait">Select a factor first.</div>';
+}
+function resetForms() { const f = $('#factor').value; pickFactor(tracked().includes(f) ? f : ''); if (open_) { if (shown(open_.k)) openPanel(open_.k, open_.f); else closePanel(); } }
+
+/* =====================================================================
+   11. DIALOGS
+   ===================================================================== */
+const dlg = $('#dlg');
+function show(html, cls = '', lock) { dlg.className = cls; dlg.innerHTML = html; dlg.dataset.lock = lock ? 1 : ""; if (!dlg.open) dlg.showModal(); const b = dlg.querySelector('.db'); if (b) b.scrollTop = 0; }
+const head = (t, sub, x = true) => `<div class="dh"><div><h2>${t}</h2>${sub ? `<p style="margin-top:4px">${sub}</p>` : ''}</div>${x ? `<button class="icon" data-act="close" aria-label="Close">${X}</button>` : ''}</div>`;
+dlg.addEventListener('cancel', ev => { if (dlg.dataset.lock) ev.preventDefault(); });
+let toastT;
+function toast(lv, text, undo) { const t = $("#toast"); try { t.hidePopover(); } catch {} sheetHost().append(t); t.className = `lv-${lv}`; t.innerHTML = `${dot(lv, lv === 'red')}<p>${esc(text)}</p>${undo ? '<button class="btn" data-act="undo">Undo</button>' : ''}`; t.hidden = false; try { t.hidePopover(); } catch {} try { t.showPopover(); } catch {} clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; try { t.hidePopover(); } catch {} }, undo ? 9000 : 6500); }
+
+function showAlert(e) {
+  $("#toast").hidden = true;
+  const r = health.results.get(e.id), red = r.level === 'red', num = (P().emergencyNumber || '').trim(), act = health.active.includes(e), sticky = act && (e.f === 'symptoms' || (r.symptom && red));
+  const syms = e.f === 'symptoms' ? [] : e.sym.map(k => SYMPTOMS[k].t);
+  const steps = `<div class="do"><h3>What to do now</h3><ol>${r.todo.map(t => `<li>${esc(t)}</li>`).join('')}</ol></div>`;
+  const phone = red ? (num ? `<a class="call-now" href="tel:${esc(num.replace(/[^\d+]/g, ''))}">Call ${esc(num)}</a>` : `<p><strong>Emergency numbers:</strong> 112 in the EU and many other countries, 911 in the US and Canada, 999 in the UK. If you are elsewhere, use your local number.</p>`) : '';
+  show(`<div class="dh">${dot(r.level, red).replace('class="dot"', 'class="dot" style="width:34px;height:34px"')}<div><strong>${red ? 'Red alert' : 'Yellow alert'}: ${esc(r.tag.toLowerCase())}</strong><h2>${esc(r.title)}</h2></div></div>
+    <div class="db">${phone}${red ? steps : ''}<dl class="facts"><dt>Recorded</dt><dd>${esc(nameOf(e))}</dd><dt>${e.f === 'symptoms' ? 'Symptoms' : 'Value'}</dt><dd>${esc(valueText(e))}</dd><dt>Date</dt><dd>${esc(fmtAt(e))}</dd><dt>${e.f === 'symptoms' ? 'Trigger' : 'Reference'}</dt><dd>${esc(e.f === 'symptoms' && !red ? 'A symptom you reported' : r.ref)}</dd>${syms.length ? `<dt>Symptoms</dt><dd>${esc(syms.join(', '))}</dd>` : ''}</dl>
+    <div><h3>Why this matters</h3><p>${esc(r.why)}</p></div>${red ? '' : steps}
+    <div><h3>When to get medical help</h3><p>${esc(r.seek)}</p></div>
+    <p class="hint">${red ? 'This is a warning, not a diagnosis. Hiding this message does not mean the emergency is over.' : 'This does not necessarily mean you have a medical condition. Reference ranges vary with age and circumstances.'}</p>
+    ${sticky ? `<p><button class="link" data-act="resolveAsk" data-id="${e.id}">These symptoms have been dealt with</button></p>` : ''}</div>
+    <div class="df"><button class="btn" data-act="viewLog">View my health log</button>${red ? '<button class="btn" data-act="close">Hide message, keep warning on</button>' : `${e.f === 'symptoms' ? '' : '<button class="btn" data-act="symptoms">Record symptoms</button>'}<button class="btn main" data-act="close">Close</button>`}</div>`, r.level);
+}
+function showSymptoms() {
+  show(head('Check symptoms', 'Choose any emergency sign you have now. Help steps appear straight away.') + `<div class="db"><div class="sos-list">${EMERGENCY.map(k => `<button data-sos="${k}">${SYMPTOMS[k].t}</button>`).join('')}</div>
+    <form id="symForm"><h3>Other symptoms</h3><div class="checks">${GENERAL_SYMPTOMS.map(k => `<label><input type="checkbox" name="sym" id="g-${k}" value="${k}"><span>${SYMPTOMS[k].t}</span></label>`).join('')}</div><label class="f" style="margin-top:14px"><span>Note</span><textarea id="g-note" name="note" maxlength="300"></textarea></label><p class="err" role="alert"></p><button class="btn main" style="margin-top:12px">Save symptoms</button></form></div>`);
+}
+const saveSymptoms = (sym, note = '') => commit({ id: uid(), f: 'symptoms', at: now(), savedAt: new Date().toISOString(), sym, note, ctx: {} });
+function showStatus() {
+  const h = health, [a, b] = statusText(h);
+  show(head(a, h.overall === 'none' ? `Green appears when at least ${CONFIG.overall.minGreenFactors} different measures are in range within ${CONFIG.overall.withinDays} days and no alert is active.` : 'The most urgent active alert sets this status.') + `<div class="db">${h.active.length ? `<div><h3>Active alerts</h3>${h.active.map(e => `<div class="entry"><div>${badge(h.results.get(e.id).level, h.results.get(e.id).tag)}<br><b>${esc(h.results.get(e.id).title)}</b><br><span class="small">${esc(valueText(e))} · ${esc(fmtAt(e))}</span></div><button class="link small" data-alert="${e.id}">Details</button></div>`).join('')}</div>` : ''}
+    <div><h3>Each measure</h3>${tracked().map(f => { const e = h.latest[f]; return `<div class="entry"><div><b>${esc(FACTORS[f].name)}</b><br><span class="small muted">${e ? `${esc(valueText(e))} · ${esc(fmtAt(e))}` : 'No data yet'}</span></div>${e ? badge(h.results.get(e.id).level) : ''}</div>`; }).join('')}</div>
+    <p class="hint">Green does not guarantee that you are healthy. It only means nothing you entered triggered an alert.</p></div>`);
+}
+const sheetHost = () => [...$$('.sheet')].filter(d => d.open).pop() || document.body;
+const dobOf = q => q.birthYear ? `${q.birthYear}-${pad(q.birthMonth)}-${pad(q.birthDay || 1)}` : '';
+const condBoxes = q => `<div class="optgrid">${Object.entries(CONDS).map(([k, t]) => `<label class="opt"><input type="checkbox" name="cond" id="o-cond-${k}" value="${k}" ${(q.conditions || []).includes(k) ? 'checked' : ''}><span>${t}</span></label>`).join('')}</div>`;
+function showStart() {
+  show(`<form class="db" id="start" novalidate><div><svg class="logo" aria-hidden="true"><use href="#logo"/></svg><h2>Start monitoring</h2><p class="hint">Your details stay on this device.</p></div>
+    <label class="f"><span>Name</span><input id="o-name" name="name" maxlength="40" autocomplete="off"></label>
+    <label class="f"><span>Date of birth</span><input id="o-dob" name="dob" type="date" max="${today()}"></label>
+    <fieldset><legend>I would like support with</legend>${condBoxes({})}</fieldset>
+    <p class="err" role="alert"></p><button class="btn main">Start monitoring</button></form>`, 'start', true);
+}
+/* Checks the details shared by the start card and settings. Returns null after showing a message. */
+function readBasics(form, bad) {
+  const dob = form.elements.dob.value, conds = [...form.querySelectorAll('[name=cond]:checked')].map(i => i.value), [y, m, d] = dob.split('-').map(Number), b = { birthYear: y, birthMonth: m, birthDay: d };
+  if (!dob || y < new Date().getFullYear() - 110 || dob > today()) { bad('Enter your date of birth.'); return null; }
+  if (ageAt(b, now()) < 8) { bad('Femme Vital is for ages 8 and over.'); return null; }
+  return { ...b, name: form.elements.name.value.trim(), conditions: conds.length ? conds : ['general'] };
+}
+function saveStart(form) {
+  const b = readBasics(form, t => form.querySelector('.err').textContent = t); if (!b) return;
+  state.profile = { ...b, meds: true, diabetes: false, pregnant: false, glucoseUnit: 'mg/dL', waterUnit: 'L', waterTarget: null, hrLo: null, hrHi: null, emergencyNumber: '', strength: [1, 4], tracked: Object.keys(FACTORS) };
+  save(); dlg.close(); boot();
+}
+function showProfile() {
+  const q = state.profile || {}, first = false, sel = (a, b) => a === b ? 'selected' : '', chk = b => b ? 'checked' : '';
+  const T = q.tracked || Object.keys(FACTORS);
+  show(head("Profile and settings") + `<div class="db"><form id="profile" novalidate>
+    <div class="fields"><label class="f full"><span>Name</span><input id="o-name" name="name" maxlength="40" value="${esc(q.name)}" autocomplete="off"></label>
+    <label class="f full"><span>Date of birth</span><input id="o-dob" name="dob" type="date" max="${today()}" value="${dobOf(q)}"></label></div>
+    <fieldset style="margin-top:20px"><legend>What would you like support with? Choose all that apply.</legend>${condBoxes(q)}</fieldset>
+    <fieldset style="margin-top:20px"><legend>About you</legend><div class="checks">${[['meds','I take prescribed medication'],['diabetes','I have been diagnosed with diabetes'],['pregnant','I am pregnant, or was in the last 6 weeks']].map(([k, t]) => `<label><input type="checkbox" name="${k}" id="o-${k}" ${chk(k === "meds" ? q.meds !== false : q[k])}><span>${t}</span></label>`).join('')}</div></fieldset>
+    <details class="more" style="margin-top:16px" ${first ? '' : 'open'}><summary>Targets, units and tracking</summary>
+      <div class="fields" style="margin-top:8px"><label class="f"><span>Glucose unit</span><select id="o-gu" name="gu">${['mg/dL','mmol/L'].map(u => `<option ${sel(q.glucoseUnit, u)}>${u}</option>`).join('')}</select></label><label class="f"><span>Water unit</span><select id="o-wu" name="wu">${['L','mL'].map(u => `<option ${sel(q.waterUnit, u)}>${u}</option>`).join('')}</select></label>
+      <label class="f full"><span>Daily water target in litres (optional)</span><input id="o-wt" name="wt" type="number" step="any" value="${esc(q.waterTarget)}"></label><p class="hint f full" style="margin-top:-8px">Ideally agreed with a clinician. Fluid needs differ from person to person.</p>
+      <label class="f"><span>Heart rate range, low</span><input id="o-hl" name="hl" type="number" value="${esc(q.hrLo)}"></label><label class="f"><span>Heart rate range, high</span><input id="o-hh" name="hh" type="number" value="${esc(q.hrHi)}"></label><p class="hint f full" style="margin-top:-8px">Leave empty unless your clinician has given you a personal range.</p>
+      <label class="f full"><span>Local emergency number (optional)</span><input id="o-en" name="en" type="tel" maxlength="20" value="${esc(q.emergencyNumber)}"></label></div>
+      <fieldset style="margin-top:18px"><legend>Strength training days</legend><div class="scale">${[1,2,3,4,5,6,0].map(d => `<label><input type="checkbox" name="str" id="o-str-${d}" value="${d}" ${chk((q.strength || [1, 4]).includes(d))}><span>${new Date(2024, 0, 7 + d).toLocaleDateString(undefined, { weekday: 'short' })}</span></label>`).join('')}</div></fieldset>
+      <fieldset style="margin-top:18px"><legend>What to track</legend><div class="checks">${Object.keys(FACTORS).map(f => `<label><input type="checkbox" name="track" id="o-tr-${f}" value="${f}" ${chk(T.includes(f))}><span>${esc(FACTORS[f].name)}</span></label>`).join('')}</div></fieldset></details>
+    <p class="err" role="alert" style="margin-top:12px"></p></form>
+    <div><h3>Privacy and data</h3><p class="hint">Your entries are stored only in this browser. Nothing is sent anywhere.</p><div class="row" style="margin-top:10px"><button class="btn" data-act="export">Copy my data</button><button class="btn" data-act="import">Import a backup</button><button class="btn danger" data-act="wipe">Delete all my data</button></div></div></div>
+    <div class="df"><button class="btn main" form="profile">Save settings</button></div>`);
+}
+function saveProfile(form) {
+  const v = n => form.elements[n].value.trim(), many = n => [...form.querySelectorAll(`[name=${n}]:checked`)].map(i => i.value), bad = t => { form.querySelector('.err').textContent = t; form.querySelector('.err').scrollIntoView({ block: 'nearest' }); };
+  const b = readBasics(form, bad); if (!b) return;
+  const wt = v('wt') === '' ? null : +v('wt'), hl = v('hl') === '' ? null : +v('hl'), hh = v('hh') === '' ? null : +v('hh');
+  if (wt !== null && !(wt >= 0.5 && wt <= 6)) return bad('Enter a water target between 0.5 and 6 litres, or leave it empty.');
+  if ((hl === null) !== (hh === null) || (hl !== null && !(hl >= 30 && hh <= 200 && hl < hh))) return bad('Enter both heart rate limits, low then high, or leave both empty.');
+  const track = many('track'); if (!track.length) return bad('Choose at least one measure to track.');
+  const old = state.profile;
+  state.profile = { ...(old || {}), ...b, meds: form.elements.meds.checked, diabetes: form.elements.diabetes.checked, pregnant: form.elements.pregnant.checked, glucoseUnit: v('gu'), waterUnit: v('wu'), waterTarget: wt, hrLo: hl, hrHi: hh, emergencyNumber: v('en'), strength: many('str').map(Number), tracked: track };
+  save(); dlg.close(); boot(); toast('note', 'Your settings are saved.');
+}
+const ask = (title, text, act, label, id = '') => show(head(title) + `<div class="db"><p>${text}</p></div><div class="df"><button class="btn" data-act="close">Cancel</button><button class="btn danger" data-act="${act}" data-id="${id}">${label}</button></div>`);
+/* =====================================================================
+   12. SAMPLE READINGS: made-up normal values up to today. Every one is
+   marked "sample", labelled on screen, and never used to judge a real entry.
+   ===================================================================== */
+function addSamples() {
+  let s = 11; const rnd = () => (s = s * 16807 % 2147483647) / 2147483647, t = today(), n0 = now(), age = ageAt(state.profile, n0), E = [], at = [10, 39, 67, 97, 124, 153], len = [29, 28, 30, 27, 29, 28];
+  const add = (f, n, time, v, o = {}) => { const w = `${shift(t, -n)}T${time}`; E.push({ id: `s-${f}-${n}`, f, at: w > n0 && !FACTORS[f].dateOnly ? n0 : w, savedAt: '', sample: true, v, ctx: {}, sym: [], note: '', ...o }); };
+  const bed = age < 13 ? 9.4 : age < 18 ? 8.3 : 7.2;
+  for (let n = 60; n >= 0; n--) {
+    const since = Math.min(...at.filter(a => a >= n).map(a => a - n)); // days since the last period began
+    add('sleep', n, '07:00', r1(bed + rnd() * 1.4));
+    add('bbt', n, '06:45', Math.round((36.4 + (since > 14 ? .3 : 0) + rnd() * .1) * 100) / 100, { ctx: { waking: true } });
+    add('hr', n, '08:00', 64 + Math.floor(rnd() * 13), { ctx: { resting: true } });
+    const w = r1(1.7 + rnd() * .6); add('water', n, '20:00', w, { raw: w, unit: 'L' });
+    add('energy', n, '18:00', since < 3 ? 3 : 4 + Math.floor(rnd() * 1.4));
+    add('pain', n, '17:00', [3, 2, 2, 1][since] ?? 0);
+    if (n % 2 === 0) { const g = 80 + Math.floor(rnd() * 16); add('glucose', n, '07:20', g, { raw: g, unit: 'mg/dL', ctx: { fasting: true } }); add('bp', n, '08:10', 106 + Math.floor(rnd() * 12), { v2: 67 + Math.floor(rnd() * 11) }); }
+  }
+  at.forEach((a, i) => { add('cycle', a, '12:00', len[i], { ctx: { prev: shift(t, -a - len[i]) } }); add('period', a, '12:00', 4 + i % 2, { ctx: { flow: 'medium' } }); });
+  state.entries = state.entries.concat(E);
+}
+function exportData() { navigator.clipboard.writeText(JSON.stringify(state, null, 2)).then(() => toast("note", "Your data is copied. Paste it into a text file and save it as .json to keep a backup."), () => toast("red", "Your browser did not allow copying, so no backup was made.")); }
+function importData() {
+  const i = document.createElement('input'); i.type = 'file'; i.accept = '.json,application/json';
+  i.onchange = async () => { try {
+    const d = JSON.parse(await i.files[0].text()), okE = e => e && typeof e.id === 'string' && /^[\w-]+$/.test(e.id) && (e.f === 'symptoms' || (FACTORS[e.f] && Number.isFinite(e.v))) && (e.f !== 'bp' || Number.isFinite(e.v2)) && /^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(e.at) && Array.isArray(e.sym) && e.sym.every(k => SYMPTOMS[k]) && e.ctx && typeof e.ctx === 'object';
+    if (!d.profile || !Array.isArray(d.profile.conditions) || !Array.isArray(d.profile.tracked) || !Array.isArray(d.entries) || !d.entries.every(okE)) throw 0;
+    pending = { ...blank(), profile: d.profile, entries: d.entries, checks: d.checks || {} };
+    ask('Replace your current data?', `This backup has ${d.entries.length} entries. It replaces the ${state.entries.length} entries stored here now.`, 'importGo', 'Replace my data');
+  } catch { toast('red', 'That file is not a Femme Vital backup, so nothing was changed.'); } };
+  i.click();
+}
+
+/* =====================================================================
+   13. EVENTS
+   ===================================================================== */
+let pending = null, deleted = null;
+const ACTS = {
+  close: () => { dlg.close(); if (!state.profile) showStart(); },
+  closePanel, symptoms: showSymptoms, export: exportData, import: importData,
+  viewLog: () => { dlg.close(); if (!state.profile) return showStart(); logF = ""; renderLog(health); openSheet("log"); },
+  editList: () => { editList = !editList; renderChecklist(); }, moreLog: () => { logN += 50; renderLog(health); },
+  restoreTasks: () => { state.profile.hiddenTasks = []; save(); renderChecklist(); },
+  undo: () => { if (deleted) { state.entries.push(deleted); deleted = null; save(); render(); $('#toast').hidden = true; } },
+  resolveAsk: b => ask('Have these symptoms been dealt with?', 'Only confirm if the symptoms have gone or a medical professional has seen you. The alert stays in your history.', 'resolve', 'Yes, mark as addressed', b.dataset.id),
+  resolve: b => { state.entries.find(e => e.id === b.dataset.id).resolvedAt = new Date().toISOString(); save(); dlg.close(); render(); },
+  wipe: () => ask('Delete all your data?', 'This permanently deletes your profile, entries, alerts and checklist from this browser. It cannot be undone. Copy your data first if you want to keep it.', "wipeGo", 'Delete everything'),
+  wipeGo: () => { try { localStorage.removeItem(KEY); } catch {} state = blank(); dlg.close(); boot(); },
+  importGo: () => { state = pending; save(); dlg.close(); boot(); }
+};
+document.addEventListener('click', ev => {
+  const b = ev.target.closest("button,.organ"); if (!b) return; const d = b.dataset;
+  if (d.act) ACTS[d.act](b);
+  else if (d.region) { opener = d.region; openPanel(d.region, d.f); pickFactor(open_.f); $("#map").scrollIntoView({ block: "nearest" }); $("#panel [data-act=closePanel]").focus({ preventScroll: true }); }
+  else if (d.open) openSheet(d.open);
+  else if ("shut" in d) b.closest("dialog").close();
+  else if (d.tab) { openPanel(open_.k, d.tab); pickFactor(d.tab); }
+  else if (d.month) { const x = new Date(view.y, view.m + +d.month, 1); if (x <= new Date()) { view = { y: x.getFullYear(), m: x.getMonth() }; if ($("#charts").open) renderCharts(health); refreshPanel(); $$(".mname").forEach(m => m.textContent = monthName()); } }
+  else if (d.sos) saveSymptoms([d.sos]);
+  else if (d.alert) showAlert(state.entries.find(e => e.id === d.alert));
+  else if (d.edit) { const e = state.entries.find(x => x.id === d.edit); show(head('Edit entry', esc(fmtAt(e))) + `<div class="db">${formHTML(e.f, 'e', e)}</div>`); }
+  else if (d.del) { deleted = state.entries.find(e => e.id === d.del); state.entries = state.entries.filter(e => e !== deleted); save(); render(); toast('note', `${nameOf(deleted)} entry deleted.`, true); }
+  else if (d.rm) { const p = P(); if ((p.customTasks || []).some(t => t.id === d.rm)) p.customTasks = p.customTasks.filter(t => t.id !== d.rm); else p.hiddenTasks = [...(p.hiddenTasks || []), d.rm]; save(); renderChecklist(); }
+});
+document.addEventListener('submit', ev => {
+  ev.preventDefault(); const f = ev.target;
+  if (f.id === "profile") saveProfile(f);
+  else if (f.id === "start") saveStart(f);
+  else if (f.id === 'addTask') { const t = $('#newTask').value.trim(); if (t) { state.profile.customTasks = [...(state.profile.customTasks || []), { id: 'c' + uid(), slot: +$('#newSlot').value, text: t }]; save(); renderChecklist(); } }
+  else if (f.id === 'symForm') { const s = [...f.querySelectorAll('[name=sym]:checked')].map(i => i.value); if (!s.length) return f.querySelector('.err').textContent = 'Choose at least one symptom.'; dlg.close(); saveSymptoms(s, f.elements.note.value.trim()); }
+  else if (f.classList.contains('entryForm')) {
+    const r = readForm(f); if (r.error) { f.querySelector('.err').textContent = r.error; return; }
+    if (r.old) dlg.close(); else { view = { y: +r.entry.at.slice(0, 4), m: +r.entry.at.slice(5, 7) - 1 }; }
+    commit(r.entry, r.old);
+    if (!r.old) pickFactor(r.entry.f);
+  }
+});
+document.addEventListener('change', ev => {
+  const t = ev.target;
+  if (t.id === "factor") { pickFactor(t.value); if (open_ && t.value) { opener = null; openPanel(regionOf(t.value), t.value); } }
+  else if (t.dataset.task) { const c = state.checks[today()] = state.checks[today()] || {}; if (t.checked) c[t.dataset.task] = 1; else delete c[t.dataset.task]; save(); const id = t.id; renderChecklist(); document.getElementById(id)?.focus({ preventScroll: true }); }
+  else if (t.id === 'logFilter') { logF = t.value; logN = 25; renderLog(health); }
+  else if (t.name === 'fasting') t.form.querySelector('[data-ate]').hidden = t.checked;
+});
+document.addEventListener('input', ev => { // Cycle form: the dates and the length keep each other in step
+  const t = ev.target, f = t.form; if (!f || f.dataset.f !== 'cycle' || !['prev', 'date', 'v'].includes(t.name)) return; const { prev, date, v } = f.elements;
+  if (t.name === 'v') { if (date.value && +v.value > 0 && +v.value < 500) prev.value = shift(date.value, -Math.round(+v.value)); }
+  else if (prev.value && date.value) v.value = daysBetween(prev.value, date.value);
+  else if (t.name === 'date' && date.value && +v.value > 0) prev.value = shift(date.value, -Math.round(+v.value));
+});
+document.addEventListener('keydown', ev => {
+  if ((ev.key === 'Enter' || ev.key === ' ') && ev.target.classList?.contains('organ')) { ev.preventDefault(); ev.target.dispatchEvent(new MouseEvent('click', { bubbles: true })); }
+  if (ev.key === "Escape" && open_ && !document.querySelector("dialog[open]")) closePanel();
+});
+for (const [a, on] of [['pointerover', 1], ['pointerout', 0], ['focusin', 1], ['focusout', 0]]) $('#stage').addEventListener(a, ev => { const r = ev.target.closest('[data-region]'); heat(on && r ? r.dataset.region : null); });
+$('#status').onclick = showStatus; $('#openProfile').onclick = showProfile; $('#openSymptoms').onclick = showSymptoms;
+$('#showRed').onclick = () => showAlert(health.active[0]);
+let rz, seenDay = today(); addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if ($("#charts").open) renderCharts(health); refreshPanel(); }, 120); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && today() !== seenDay) { seenDay = today(); render(); } });
+addEventListener('storage', ev => { if (ev.key === KEY) { state = load(); render(); } }); // keeps two open tabs in step
+
+function openSheet(id) { const s = document.getElementById(id); if (!s.open) s.showModal(); if (id === "charts") renderCharts(health); }
+function boot() { if (state.profile && !state.entries.length && !state.profile.samplesDone) { addSamples(); state.profile.samplesDone = true; save(); } closePanel(); drawFigure(); render(); resetForms(); if (!state.profile) showStart(); }
+boot();
+}
+</script>
+</body>
+</html>
